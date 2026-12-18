@@ -1,0 +1,198 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+/* =========================================
+   SSHRC — Global Design System
+   South Sudan Humanitarian Research Centre
+========================================= */
+
+@theme {
+  /* Brand & Accent Colors */
+  --color-sshrc-blue: #07518c;
+  --color-sshrc-blue-dark: #063b68;
+  --color-sshrc-green: #187b45;
+  --color-sshrc-gold: #e5a323;
+
+  /* Neutral Palette */
+  --color-sshrc-text: #263746;
+  --color-sshrc-muted: #667583;
+  --color-sshrc-surface: #f5f8fa;
+  --color-sshrc-border: #e2e8ee;
+
+  /* Font Families */
+  --font-sans: "Plus Jakarta Sans", "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-editorial: "Fraunces", Georgia, Cambria, "Times New Roman", serif;
+}
+
+:root {
+  --sshrc-blue: #07518c;
+  --sshrc-blue-dark: #063b68;
+  --sshrc-green: #187b45;
+  --sshrc-gold: #e5a323;
+
+  --color-text: #263746;
+  --color-text-muted: #667583;
+  --color-background: #ffffff;
+  --color-surface: #f5f8fa;
+  --color-border: #e2e8ee;
+
+  --font-sans: "Plus Jakarta Sans", "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-editorial: "Fraunces", Georgia, Cambria, "Times New Roman", serif;
+
+  --container-width: 1280px;
+  --page-padding: 24px;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    min-width: 320px;
+    scroll-behavior: smooth;
+    scroll-padding-top: 96px;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--color-text);
+    background-color: var(--color-background);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    background-color: var(--color-background);
+    color: var(--color-text);
+  }
+
+  #root {
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin: 0;
+    color: var(--sshrc-blue-dark);
+    font-family: var(--font-sans);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  h1 {
+    font-size: clamp(2.25rem, 5vw, 4rem);
+    letter-spacing: -0.04em;
+  }
+
+  h2 {
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    letter-spacing: -0.025em;
+  }
+
+  h3 {
+    font-size: clamp(1.25rem, 2vw, 1.75rem);
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.75;
+  }
+
+  /* Scoped to links without button/nav utility classes so buttons stay crisp */
+  a:not([class*="bg-"]):not([class*="text-white"]) {
+    color: var(--sshrc-blue);
+    text-decoration: none;
+    transition:
+      color 180ms ease,
+      background-color 180ms ease;
+  }
+
+  a:not([class*="bg-"]):not([class*="text-white"]):hover {
+    color: var(--sshrc-green);
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  img,
+  svg,
+  video {
+    display: block;
+    max-width: 100%;
+  }
+
+  img {
+    height: auto;
+  }
+
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--sshrc-gold);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    color: #ffffff;
+    background-color: var(--sshrc-blue);
+  }
+}
+
+/* Editorial serif utility for dropdown headers & research callouts */
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+/* Reusable content container */
+.container {
+  width: min(100% - 48px, var(--container-width));
+  margin-inline: auto;
+}
+
+@media (max-width: 640px) {
+  :root {
+    font-size: 15px;
+    --page-padding: 16px;
+  }
+
+  .container {
+    width: min(100% - 32px, var(--container-width));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
