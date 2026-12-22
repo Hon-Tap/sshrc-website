@@ -20,6 +20,7 @@ import CapacityBuilding from './pages/CapacityBuilding'
 import News from './pages/News'
 import NewsDetail from './pages/NewsDetail'
 import Contact from './pages/Contact'
+import Team from './pages/Team'
 
 // ======================================================
 // 404 - PAGE NOT FOUND
@@ -72,6 +73,8 @@ function PublicRoutes() {
 
         {/* Institutional profile */}
         <Route path="/about" element={<About />} />
+        
+        <Route path="/team" element={<Team />} />
 
         {/* Research and research programmes */}
         <Route path="/research/*" element={<Research />} />

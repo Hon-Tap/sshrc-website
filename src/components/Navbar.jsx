@@ -6,9 +6,9 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 // ======================================================
 
 const CONTACT = {
-  email: import.meta.env.VITE_PUBLIC_EMAIL || '',
-  phone: import.meta.env.VITE_PUBLIC_PHONE || '',
-  location: 'South Sudan',
+  email: import.meta.env.VITE_PUBLIC_EMAIL || 'info@sshrc-ss.org',
+  phone: import.meta.env.VITE_PUBLIC_PHONE || '+211 9XX XXX XXX',
+  location: 'Juba, South Sudan',
 
   socials: [
     // Add verified institutional accounts here.
@@ -23,13 +23,24 @@ const CONTACT = {
 // ======================================================
 
 const NAV_ITEMS = [
-  {
-    label: 'Home',
-    to: '/',
-  },
+  { label: 'Home', to: '/' },
   {
     label: 'About SSHRC',
     to: '/about',
+    description:
+      'Learn about SSHRC’s mandate, leadership, and the people behind our research.',
+    children: [
+      {
+        label: 'About Us',
+        to: '/about',
+        subtitle: 'Mission, values, and institutional mandate',
+      },
+      {
+        label: 'Our Team',
+        to: '/team',
+        subtitle: 'Researchers, leadership, and advisory fellows',
+      },
+    ],
   },
   {
     label: 'Our Work',
@@ -54,18 +65,9 @@ const NAV_ITEMS = [
       },
     ],
   },
-  {
-    label: 'Publications & Resources',
-    to: '/publications',
-  },
-  {
-    label: 'Capacity Building',
-    to: '/capacity-building',
-  },
-  {
-    label: 'News & Insights',
-    to: '/news',
-  },
+  { label: 'Publications & Resources', to: '/publications' },
+  { label: 'Capacity Building', to: '/capacity-building' },
+  { label: 'News & Insights', to: '/news' },
 ]
 
 // ======================================================
@@ -76,7 +78,7 @@ function Icon({ name, className = 'h-4 w-4' }) {
   const common = {
     fill: 'none',
     stroke: 'currentColor',
-    strokeWidth: 1.7,
+    strokeWidth: 1.8,
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
   }
@@ -89,7 +91,7 @@ function Icon({ name, className = 'h-4 w-4' }) {
       </>
     ),
     phone: (
-      <path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 11.19 18a19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.09 3.18 2 2 0 0 1 4.08 1h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.11L8.06 8.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.58 2.8.7a2 2 0 0 1 1.76 2.04Z" />
+      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
     ),
     location: (
       <>
@@ -141,12 +143,12 @@ function Icon({ name, className = 'h-4 w-4' }) {
 }
 
 // ======================================================
-// BRAND ACCENT
+// BRAND ACCENT BAR
 // ======================================================
 
 function BrandAccent() {
   return (
-    <div className="flex h-[3px] w-full" aria-hidden="true">
+    <div className="flex h-[3.5px] w-full" aria-hidden="true">
       <div className="w-1/2 bg-[#07558B]" />
       <div className="w-1/4 bg-[#16804A]" />
       <div className="w-1/4 bg-[#E5A323]" />
@@ -163,7 +165,7 @@ function UtilityBar({ visible }) {
 
   return (
     <div
-      className={`grid bg-[#073D63] text-white transition-[grid-template-rows,opacity] duration-300 ease-out ${
+      className={`grid bg-[#052D4B] text-white transition-[grid-template-rows,opacity] duration-300 ease-out ${
         visible ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
       }`}
       aria-hidden={!visible}
@@ -171,14 +173,14 @@ function UtilityBar({ visible }) {
     >
       <div className="overflow-hidden">
         <div className="mx-auto flex min-h-9 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 xl:px-10">
-          <div className="flex items-center gap-5 text-[11px] font-medium tracking-wide sm:text-xs">
+          <div className="flex items-center gap-5 text-xs font-medium tracking-wide">
             {CONTACT.email && (
               <a
                 href={`mailto:${CONTACT.email}`}
                 tabIndex={visible ? 0 : -1}
-                className="hidden items-center gap-2 transition-colors hover:text-[#75E3BE] sm:inline-flex"
+                className="hidden items-center gap-2 transition-colors hover:text-[#F8D37D] sm:inline-flex"
               >
-                <Icon name="mail" className="h-3.5 w-3.5 text-[#75E3BE]" />
+                <Icon name="mail" className="h-3.5 w-3.5 text-[#E5A323]" />
                 {CONTACT.email}
               </a>
             )}
@@ -187,22 +189,22 @@ function UtilityBar({ visible }) {
               <a
                 href={`tel:${CONTACT.phone.replace(/[^\d+]/g, '')}`}
                 tabIndex={visible ? 0 : -1}
-                className="inline-flex items-center gap-2 transition-colors hover:text-[#75E3BE]"
+                className="inline-flex items-center gap-2 transition-colors hover:text-[#F8D37D]"
               >
-                <Icon name="phone" className="h-3.5 w-3.5 text-[#75E3BE]" />
+                <Icon name="phone" className="h-3.5 w-3.5 text-[#E5A323]" />
                 {CONTACT.phone}
               </a>
             )}
 
-            <span className="inline-flex items-center gap-1.5 text-white/85">
-              <Icon name="location" className="h-3.5 w-3.5 text-[#75E3BE]" />
+            <span className="inline-flex items-center gap-1.5 text-white/95">
+              <Icon name="location" className="h-3.5 w-3.5 text-[#E5A323]" />
               {CONTACT.location}
             </span>
           </div>
 
           {hasSocials ? (
             <div className="flex items-center gap-3">
-              <span className="hidden text-[10px] font-semibold uppercase tracking-[0.15em] text-white/60 md:block">
+              <span className="hidden text-[10px] font-bold uppercase tracking-[0.16em] text-white/75 md:block">
                 Follow SSHRC
               </span>
 
@@ -215,7 +217,7 @@ function UtilityBar({ visible }) {
                   aria-label={`SSHRC on ${social.label}`}
                   title={social.label}
                   tabIndex={visible ? 0 : -1}
-                  className="text-white/80 transition-colors hover:text-[#75E3BE]"
+                  className="text-white/85 transition-colors hover:text-[#F8D37D]"
                 >
                   <Icon
                     name={social.label.toLowerCase()}
@@ -225,8 +227,8 @@ function UtilityBar({ visible }) {
               ))}
             </div>
           ) : (
-            <span className="hidden text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60 sm:block">
-              Research. Evidence. Action.
+            <span className="hidden text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F8D37D] sm:block">
+              Research · Evidence · Action
             </span>
           )}
         </div>
@@ -244,7 +246,7 @@ function ChevronDown({ open }) {
     <Icon
       name="chevron"
       className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
-        open ? 'rotate-180 text-[#16804A]' : 'text-slate-400'
+        open ? 'rotate-180 text-[#16804A]' : 'text-[#07558B]/70'
       }`}
     />
   )
@@ -278,14 +280,11 @@ function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [openDropdown, setOpenDropdown] = useState(null)
   const [mobileAccordion, setMobileAccordion] = useState(null)
+  const [logoSrc, setLogoSrc] = useState('/logo/sshrc-logo.png')
 
   const navRef = useRef(null)
   const closeTimerRef = useRef(null)
   const location = useLocation()
-
-  // ----------------------------------------------------
-  // Clear pending dropdown close timer
-  // ----------------------------------------------------
 
   const clearCloseTimer = useCallback(() => {
     if (closeTimerRef.current) {
@@ -294,10 +293,6 @@ function Navbar() {
     }
   }, [])
 
-  // ----------------------------------------------------
-  // Close all navigation menus
-  // ----------------------------------------------------
-
   const closeAll = useCallback(() => {
     clearCloseTimer()
     setMobileMenuOpen(false)
@@ -305,17 +300,9 @@ function Navbar() {
     setMobileAccordion(null)
   }, [clearCloseTimer])
 
-  // ----------------------------------------------------
-  // Close menus on route change
-  // ----------------------------------------------------
-
   useEffect(() => {
     closeAll()
   }, [location.pathname, closeAll])
-
-  // ----------------------------------------------------
-  // Smooth scroll detection with hysteresis
-  // ----------------------------------------------------
 
   useEffect(() => {
     const handleScroll = () => {
@@ -325,15 +312,8 @@ function Navbar() {
 
     handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
-
-    return () => {
-      window.removeEventListener('scroll', handleScroll)
-    }
+    return () => window.removeEventListener('scroll', handleScroll)
   }, [])
-
-  // ----------------------------------------------------
-  // Keyboard, outside-click & timer cleanup
-  // ----------------------------------------------------
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -359,10 +339,6 @@ function Navbar() {
 
   const activeItem = (item) => isRouteActive(location.pathname, item)
 
-  // ----------------------------------------------------
-  // Dropdown hover / click controls
-  // ----------------------------------------------------
-
   const handleDropdownEnter = (label) => {
     clearCloseTimer()
     setOpenDropdown(label)
@@ -384,23 +360,17 @@ function Navbar() {
     setMobileAccordion((prev) => (prev === label ? null : label))
   }
 
-  // ----------------------------------------------------
-  // Reusable navigation styles
-  // ----------------------------------------------------
-
   const getNavLinkClass = (active) => `
     group relative inline-flex shrink-0 items-center gap-1.5
-    whitespace-nowrap rounded-lg px-2.5 py-2
-    text-[13px] xl:text-[13.5px]
-    font-semibold tracking-[-0.015em]
-    transition-colors duration-200
-    focus-visible:outline-none
-    focus-visible:ring-2
-    focus-visible:ring-[#E5A323]
+    whitespace-nowrap rounded-xl px-3 py-2
+    text-[13.5px] xl:text-[14px]
+    font-bold tracking-[-0.01em]
+    transition-all duration-200
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323]
     ${
       active
-        ? 'text-[#16804A]'
-        : 'text-[#18364D] hover:bg-[#F3F7FA] hover:text-[#07558B]'
+        ? 'bg-[#16804A]/10 text-[#16804A]'
+        : 'text-[#073858] hover:bg-[#EEF5F9] hover:text-[#07558B]'
     }
   `
 
@@ -408,59 +378,52 @@ function Navbar() {
     <header
       ref={navRef}
       className={`sticky top-0 z-50 w-full transition-colors duration-300 ${
-        isScrolled
-          ? 'bg-white/95 backdrop-blur-md'
-          : 'bg-white'
+        isScrolled ? 'bg-white/98 backdrop-blur-md' : 'bg-white'
       }`}
     >
-      {/* ================================================
-          UTILITY BAR
-      ================================================ */}
-
+      {/* UTILITY BAR */}
       <UtilityBar visible={!isScrolled} />
 
-      {/* ================================================
-          MAIN NAVIGATION
-      ================================================ */}
-
+      {/* MAIN NAVIGATION */}
       <div
-        className={`relative border-b border-slate-200/80 transition-shadow duration-300 ${
+        className={`relative border-b border-slate-200 transition-shadow duration-300 ${
           isScrolled
-            ? 'shadow-[0_10px_30px_-14px_rgba(6,63,107,0.22)]'
-            : 'shadow-[0_3px_16px_-10px_rgba(6,63,107,0.10)]'
+            ? 'shadow-[0_12px_30px_-14px_rgba(7,56,88,0.24)]'
+            : 'shadow-[0_4px_18px_-12px_rgba(7,56,88,0.14)]'
         }`}
       >
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-10">
           <nav
             aria-label="Main navigation"
             className={`flex items-center justify-between gap-4 transition-[height] duration-300 ease-out ${
-              isScrolled
-                ? 'h-[58px] lg:h-[62px]'
-                : 'h-[72px] lg:h-[78px]'
+              isScrolled ? 'h-[66px] lg:h-[70px]' : 'h-[80px] lg:h-[88px]'
             }`}
           >
-            {/* LOGO */}
-
+            {/* LOGO (FRAMELESS PNG, INHERITS BACKGROUND) */}
             <Link
               to="/"
               onClick={closeAll}
               aria-label="South Sudan Humanitarian Research Centre homepage"
-              className="flex shrink-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323]"
+              className="group flex shrink-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323]"
             >
               <img
-                src="/logo/sshrc-logo.jpg"
+                src={logoSrc}
                 alt="South Sudan Humanitarian Research Centre"
-                className={`w-auto origin-left object-contain mix-blend-multiply transition-all duration-300 ease-out ${
+                onError={() => {
+                  if (logoSrc !== '/logo/sshrc-logo.jpg') {
+                    setLogoSrc('/logo/sshrc-logo.jpg')
+                  }
+                }}
+                className={`w-auto bg-transparent object-contain transition-all duration-300 ease-out ${
                   isScrolled
-                    ? 'h-[38px] sm:h-[42px] lg:h-[44px]'
-                    : 'h-[48px] sm:h-[52px] lg:h-[58px]'
+                    ? 'h-[46px] sm:h-[50px] lg:h-[54px]'
+                    : 'h-[56px] sm:h-[62px] lg:h-[68px]'
                 }`}
               />
             </Link>
 
             {/* DESKTOP NAVIGATION */}
-
-            <div className="hidden items-center justify-end gap-0.5 xl:flex">
+            <div className="hidden items-center justify-end gap-1 xl:flex">
               {NAV_ITEMS.map((item) => {
                 const hasChildren = Boolean(item.children?.length)
                 const active = activeItem(item)
@@ -480,9 +443,8 @@ function Navbar() {
                       className={({ isActive }) => getNavLinkClass(isActive)}
                     >
                       {item.label}
-
                       <span
-                        className={`absolute bottom-0.5 left-2.5 right-2.5 h-[2px] origin-center rounded-full bg-[#16804A] transition-transform duration-200 ${
+                        className={`absolute bottom-1 left-3 right-3 h-[2.5px] origin-center rounded-full bg-[#16804A] transition-transform duration-200 ${
                           active
                             ? 'scale-x-100'
                             : 'scale-x-0 group-hover:scale-x-100'
@@ -499,17 +461,21 @@ function Navbar() {
                     onMouseEnter={() => handleDropdownEnter(item.label)}
                     onMouseLeave={handleDropdownLeave}
                   >
-                    <div className="group relative flex items-center rounded-lg transition-colors duration-200 hover:bg-[#F3F7FA]">
+                    <div
+                      className={`group relative flex items-center rounded-xl transition-colors duration-200 ${
+                        active
+                          ? 'bg-[#16804A]/10'
+                          : 'hover:bg-[#EEF5F9]'
+                      }`}
+                    >
                       <NavLink
                         to={item.to}
                         onClick={closeAll}
-                        className={() =>
-                          `inline-flex shrink-0 items-center whitespace-nowrap rounded-l-lg py-2 pl-2.5 pr-1 text-[13px] xl:text-[13.5px] font-semibold tracking-[-0.015em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323] ${
-                            active
-                              ? 'text-[#16804A]'
-                              : 'text-[#18364D] group-hover:text-[#07558B]'
-                          }`
-                        }
+                        className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-l-xl py-2 pl-3 pr-1 text-[13.5px] xl:text-[14px] font-bold tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323] ${
+                          active
+                            ? 'text-[#16804A]'
+                            : 'text-[#073858] group-hover:text-[#07558B]'
+                        }`}
                       >
                         {item.label}
                       </NavLink>
@@ -520,13 +486,13 @@ function Navbar() {
                         aria-label={`Toggle ${item.label} submenu`}
                         aria-expanded={isOpen}
                         aria-controls={dropdownId}
-                        className="flex h-8 w-6 items-center justify-center rounded-r-lg pr-1.5 text-slate-400 transition-colors hover:text-[#07558B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323]"
+                        className="flex h-8 w-6 items-center justify-center rounded-r-xl pr-1.5 text-[#07558B] transition-colors hover:text-[#16804A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323]"
                       >
                         <ChevronDown open={isOpen} />
                       </button>
 
                       <span
-                        className={`pointer-events-none absolute bottom-0.5 left-2.5 right-2.5 h-[2px] origin-center rounded-full bg-[#16804A] transition-transform duration-200 ${
+                        className={`pointer-events-none absolute bottom-1 left-3 right-3 h-[2.5px] origin-center rounded-full bg-[#16804A] transition-transform duration-200 ${
                           active
                             ? 'scale-x-100'
                             : 'scale-x-0 group-hover:scale-x-100'
@@ -535,28 +501,25 @@ function Navbar() {
                     </div>
 
                     {/* Dropdown panel */}
-
                     <div
                       id={dropdownId}
                       aria-hidden={!isOpen}
                       inert={!isOpen}
-                      className={`absolute left-0 top-full w-[340px] pt-2.5 transition-all duration-200 ${
+                      className={`absolute left-0 top-full w-[350px] pt-2.5 transition-all duration-200 ${
                         isOpen
                           ? 'visible translate-y-0 opacity-100'
                           : 'invisible pointer-events-none translate-y-1.5 opacity-0'
                       }`}
                     >
-                      <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-[0_20px_50px_-15px_rgba(6,63,107,0.22)]">
-                        <div className="border-b border-slate-100 bg-gradient-to-br from-[#F1F7FA] to-white px-5 py-4">
+                      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_20px_50px_-15px_rgba(7,56,88,0.26)]">
+                        <div className="border-b border-slate-200 bg-gradient-to-br from-[#EEF5F9] to-white px-5 py-4">
                           <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#16804A]">
                             Explore SSHRC
                           </span>
-
-                          <h3 className="mt-1 font-editorial text-[18px] font-semibold text-[#07558B]">
+                          <h3 className="mt-1 font-editorial text-lg font-bold text-[#073858]">
                             {item.label}
                           </h3>
-
-                          <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                          <p className="mt-1 text-xs leading-relaxed text-slate-600">
                             {item.description}
                           </p>
                         </div>
@@ -568,29 +531,26 @@ function Navbar() {
                               to={child.to}
                               onClick={closeAll}
                               tabIndex={isOpen ? 0 : -1}
-                              className="group/item flex items-start gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-[#F3F7FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323]"
+                              className="group/item flex items-start gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-[#EEF5F9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323]"
                             >
-                              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#16804A]/40 transition-colors group-hover/item:bg-[#16804A]" />
-
+                              <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-[#16804A]" />
                               <div className="min-w-0 flex-1">
-                                <p className="text-[13px] font-semibold text-[#17364D] transition-colors group-hover/item:text-[#07558B]">
+                                <p className="text-sm font-bold text-[#073858] transition-colors group-hover/item:text-[#07558B]">
                                   {child.label}
                                 </p>
-
-                                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                                <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
                                   {child.subtitle}
                                 </p>
                               </div>
-
                               <Icon
                                 name="arrow"
-                                className="mt-1 h-3.5 w-3.5 shrink-0 -translate-x-1 text-[#16804A] opacity-0 transition-all group-hover/item:translate-x-0 group-hover/item:opacity-100"
+                                className="mt-1 h-4 w-4 shrink-0 -translate-x-1 text-[#16804A] opacity-0 transition-all group-hover/item:translate-x-0 group-hover/item:opacity-100"
                               />
                             </Link>
                           ))}
                         </div>
 
-                        <div className="border-t border-slate-100 bg-slate-50/80 px-5 py-3">
+                        <div className="border-t border-slate-200 bg-[#F8FBFE] px-5 py-3">
                           <Link
                             to={item.to}
                             onClick={closeAll}
@@ -608,30 +568,28 @@ function Navbar() {
               })}
 
               {/* CONTACT CTA */}
-
               <NavLink
                 to="/contact"
                 onClick={closeAll}
                 className={({ isActive }) =>
-                  `group ml-3 inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-[13px] font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323] focus-visible:ring-offset-2 ${
-                    isScrolled ? 'h-[36px]' : 'h-[40px]'
+                  `group ml-3 inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323] focus-visible:ring-offset-2 ${
+                    isScrolled ? 'h-[40px]' : 'h-[44px]'
                   } ${
                     isActive
                       ? 'bg-[#16804A]'
-                      : 'bg-gradient-to-r from-[#07558B] to-[#063F6B] hover:from-[#063F6B] hover:to-[#042E50]'
+                      : 'bg-[#073858] hover:bg-[#07558B]'
                   }`
                 }
               >
                 Contact Us
                 <Icon
                   name="arrow"
-                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
                 />
               </NavLink>
             </div>
 
             {/* MOBILE MENU BUTTON */}
-
             <button
               type="button"
               onClick={() => {
@@ -646,9 +604,7 @@ function Navbar() {
               }
               aria-expanded={mobileMenuOpen}
               aria-controls="sshrc-mobile-navigation"
-              className={`flex shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#07558B] transition-all duration-300 hover:border-[#07558B]/40 hover:bg-[#F3F7FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323] xl:hidden ${
-                isScrolled ? 'h-9 w-9' : 'h-10 w-10'
-              }`}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-[#073858] transition-all hover:border-[#07558B] hover:bg-[#EEF5F9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323] xl:hidden"
             >
               <Icon
                 name={mobileMenuOpen ? 'close' : 'menu'}
@@ -659,22 +615,19 @@ function Navbar() {
         </div>
       </div>
 
-      {/* ================================================
-          MOBILE NAVIGATION
-      ================================================ */}
-
+      {/* MOBILE NAVIGATION */}
       <div
         id="sshrc-mobile-navigation"
         aria-hidden={!mobileMenuOpen}
         inert={!mobileMenuOpen}
-        className={`absolute inset-x-0 top-full z-40 border-b border-slate-200 bg-white shadow-[0_20px_35px_-15px_rgba(6,63,107,0.20)] transition-all duration-300 xl:hidden ${
+        className={`absolute inset-x-0 top-full z-40 border-b border-slate-200 bg-white shadow-[0_20px_35px_-15px_rgba(7,56,88,0.24)] transition-all duration-300 xl:hidden ${
           mobileMenuOpen
             ? 'visible translate-y-0 opacity-100'
             : 'invisible pointer-events-none -translate-y-2 opacity-0'
         }`}
       >
-        <div className="max-h-[calc(100dvh-70px)] overflow-y-auto px-5 pb-6 pt-3">
-          <div className="divide-y divide-slate-100">
+        <div className="max-h-[calc(100dvh-76px)] overflow-y-auto px-5 pb-6 pt-3">
+          <div className="divide-y divide-slate-200/80">
             {NAV_ITEMS.map((item) => {
               const hasChildren = Boolean(item.children?.length)
               const active = activeItem(item)
@@ -688,15 +641,15 @@ function Navbar() {
                     end={item.to === '/'}
                     onClick={closeAll}
                     className={({ isActive }) =>
-                      `flex items-center justify-between py-4 text-sm font-semibold transition-colors ${
+                      `flex items-center justify-between py-4 text-[15px] font-bold transition-colors ${
                         isActive
                           ? 'text-[#16804A]'
-                          : 'text-[#17364D] hover:text-[#07558B]'
+                          : 'text-[#073858] hover:text-[#07558B]'
                       }`
                     }
                   >
                     {item.label}
-                    <Icon name="arrow" className="h-4 w-4 text-slate-400" />
+                    <Icon name="arrow" className="h-4 w-4 text-[#07558B]" />
                   </NavLink>
                 )
               }
@@ -707,10 +660,10 @@ function Navbar() {
                     <NavLink
                       to={item.to}
                       onClick={closeAll}
-                      className={`flex-1 py-4 text-sm font-semibold transition-colors ${
+                      className={`flex-1 py-4 text-[15px] font-bold transition-colors ${
                         active
                           ? 'text-[#16804A]'
-                          : 'text-[#17364D] hover:text-[#07558B]'
+                          : 'text-[#073858] hover:text-[#07558B]'
                       }`}
                     >
                       {item.label}
@@ -721,7 +674,7 @@ function Navbar() {
                       onClick={() => toggleMobileAccordion(item.label)}
                       aria-label={`Expand ${item.label} submenu`}
                       aria-expanded={isExpanded}
-                      className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-[#F3F7FA] hover:text-[#07558B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323]"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg text-[#07558B] transition-colors hover:bg-[#EEF5F9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323]"
                     >
                       <ChevronDown open={isExpanded} />
                     </button>
@@ -737,7 +690,7 @@ function Navbar() {
                     }`}
                   >
                     <div className="overflow-hidden">
-                      <div className="mb-3 space-y-1 rounded-xl bg-[#F3F7FA] p-2.5">
+                      <div className="mb-3 space-y-1.5 rounded-xl border border-slate-200 bg-[#F8FBFE] p-2.5">
                         {item.children.map((child) => (
                           <Link
                             key={child.to}
@@ -746,10 +699,10 @@ function Navbar() {
                             tabIndex={isExpanded ? 0 : -1}
                             className="block rounded-lg px-3 py-3 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323]"
                           >
-                            <p className="text-[13px] font-semibold text-[#17364D]">
+                            <p className="text-sm font-bold text-[#073858]">
                               {child.label}
                             </p>
-                            <p className="mt-1 text-[11px] text-slate-500">
+                            <p className="mt-0.5 text-xs text-slate-600">
                               {child.subtitle}
                             </p>
                           </Link>
@@ -762,13 +715,11 @@ function Navbar() {
             })}
           </div>
 
-          {/* MOBILE CONTACT CTA */}
-
           <div className="mt-5">
             <Link
               to="/contact"
               onClick={closeAll}
-              className="group flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#07558B] to-[#063F6B] px-5 text-sm font-semibold text-white shadow-sm transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323] focus-visible:ring-offset-2"
+              className="group flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#073858] px-5 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#07558B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323] focus-visible:ring-offset-2"
             >
               Contact Us
               <Icon
@@ -778,22 +729,20 @@ function Navbar() {
             </Link>
           </div>
 
-          {/* MOBILE INSTITUTIONAL FOOTER */}
-
-          <div className="mt-6 border-t border-slate-100 pt-5">
-            <p className="font-editorial text-sm font-semibold text-[#07558B]">
-              Research. Evidence. Action.
+          <div className="mt-6 border-t border-slate-200 pt-5">
+            <p className="font-editorial text-sm font-bold text-[#073858]">
+              Research · Evidence · Action
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-600">
               South Sudan Humanitarian Research Centre
             </p>
 
             {(CONTACT.email || CONTACT.phone) && (
-              <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-slate-500">
+              <div className="mt-4 flex flex-wrap items-center gap-4 text-xs font-semibold text-[#07558B]">
                 {CONTACT.email && (
                   <a
                     href={`mailto:${CONTACT.email}`}
-                    className="inline-flex items-center gap-1.5 hover:text-[#07558B]"
+                    className="inline-flex items-center gap-1.5 hover:text-[#16804A]"
                   >
                     <Icon name="mail" className="h-3.5 w-3.5" />
                     Email SSHRC
@@ -803,7 +752,7 @@ function Navbar() {
                 {CONTACT.phone && (
                   <a
                     href={`tel:${CONTACT.phone.replace(/[^\d+]/g, '')}`}
-                    className="inline-flex items-center gap-1.5 hover:text-[#07558B]"
+                    className="inline-flex items-center gap-1.5 hover:text-[#16804A]"
                   >
                     <Icon name="phone" className="h-3.5 w-3.5" />
                     Call SSHRC
@@ -821,7 +770,7 @@ function Navbar() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`SSHRC on ${social.label}`}
-                    className="text-slate-500 transition-colors hover:text-[#16804A]"
+                    className="text-slate-600 transition-colors hover:text-[#16804A]"
                   >
                     <Icon
                       name={social.label.toLowerCase()}
@@ -836,7 +785,6 @@ function Navbar() {
       </div>
 
       {/* BRAND ACCENT */}
-
       <BrandAccent />
     </header>
   )

@@ -29,7 +29,7 @@ const INTERVENTION_AREAS = [
   {
     id: 'peace',
     number: '02',
-    title: 'Peacebuilding & Cohesion',
+    title: 'Peacebuilding & Social Cohesion',
     abbreviation: 'PEACE',
     accent: '#07558B',
     image: '/images/hero/slide-2-peace.jpg',
