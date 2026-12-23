@@ -19,7 +19,7 @@ const INTERVENTION_AREAS = [
     accent: '#16804A',
     image: '/images/hero/slide-1-field.jpg',
     description:
-      'Food security, agricultural systems and household resilience across counties.',
+      'Food security, agricultural systems, and household resilience across counties.',
     focus: [
       'Household livelihoods',
       'Markets & agriculture',
@@ -34,7 +34,7 @@ const INTERVENTION_AREAS = [
     accent: '#07558B',
     image: '/images/hero/slide-2-peace.jpg',
     description:
-      'Conflict drivers, local peace processes and social cohesion mechanisms.',
+      'Conflict drivers, local peace processes, and social cohesion mechanisms.',
     focus: [
       'Conflict dynamics',
       'Community dialogue',
@@ -46,10 +46,10 @@ const INTERVENTION_AREAS = [
     number: '03',
     title: 'Climate & Resilience',
     abbreviation: 'CLIMATE',
-    accent: '#E5A323',
+    accent: '#B87D0B',
     image: '/images/hero/slide-3-climate.jpg',
     description:
-      'Flooding, environmental change and adaptation pathways for communities.',
+      'Flooding, environmental change, and adaptation pathways for communities.',
     focus: [
       'Climate vulnerability',
       'Flooding & ecology',
@@ -64,7 +64,7 @@ const INTERVENTION_AREAS = [
     accent: '#073858',
     image: '/images/hero/slide-4-observatory.jpg',
     description:
-      'Inclusive economic pathways, enterprise and local market participation.',
+      'Inclusive economic pathways, enterprise, and local market participation.',
     focus: [
       'Local opportunities',
       'Small enterprise',
@@ -77,25 +77,21 @@ const APPROACH_STEPS = [
   {
     number: '01',
     title: 'Understand',
-    accent: '#07558B',
     description: 'Listen to community perspectives and examine local context.',
   },
   {
     number: '02',
     title: 'Generate evidence',
-    accent: '#16804A',
     description: 'Combine rigorous inquiry with local knowledge.',
   },
   {
     number: '03',
     title: 'Connect',
-    accent: '#E5A323',
-    description: 'Link researchers, universities, civil society and practitioners.',
+    description: 'Link researchers, universities, civil society, and practitioners.',
   },
   {
     number: '04',
     title: 'Inform action',
-    accent: '#073858',
     description: 'Translate findings into accessible briefs and learning.',
   },
 ]
@@ -139,7 +135,7 @@ function ReadingProgressRule() {
     <motion.div
       aria-hidden="true"
       style={{ scaleX }}
-      className="fixed left-0 right-0 top-0 z-50 h-[2.5px] origin-left bg-gradient-to-r from-[#07558B] via-[#16804A] to-[#E5A323]"
+      className="fixed left-0 right-0 top-0 z-50 h-[3px] origin-left bg-gradient-to-r from-[#07558B] via-[#16804A] to-[#E5A323]"
     />
   )
 }
@@ -152,24 +148,24 @@ function InterventionHero() {
   const [heroFailed, setHeroFailed] = useState(false)
 
   return (
-    <section className="relative overflow-hidden bg-[#062B45] text-white">
+    <section className="relative overflow-hidden bg-[#05243A] text-white">
       {!heroFailed && (
         <img
           src="/images/hero/slide-1-field.jpg"
           alt="Field landscape and community context in South Sudan"
           onError={() => setHeroFailed(true)}
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-50"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
         />
       )}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-[#05243A]/92 via-[#073858]/75 to-[#05243A]/55"
+        className="absolute inset-0 bg-gradient-to-r from-[#041D30]/95 via-[#073858]/80 to-[#041D30]/70"
       />
 
-      <div className="relative z-10 mx-auto flex min-h-[380px] max-w-[1280px] flex-col justify-between px-5 py-9 sm:px-8 lg:min-h-[420px] lg:px-10 lg:py-11">
+      <div className="relative z-10 mx-auto flex min-h-[390px] max-w-[1280px] flex-col justify-between px-5 py-10 sm:px-8 lg:min-h-[430px] lg:px-10 lg:py-12">
         <nav
           aria-label="Breadcrumb"
-          className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-white/70"
+          className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] !text-white/75"
         >
           <Link to="/" className="transition hover:text-white">
             Home
@@ -177,44 +173,44 @@ function InterventionHero() {
           <span>/</span>
           <span>Our Work</span>
           <span>/</span>
-          <span className="text-[#F8D37D]">Program Interventions</span>
+          <span className="!text-[#F8D37D]">Program Interventions</span>
         </nav>
 
         <div className="max-w-3xl py-3">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#75E3BE]">
+          <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] !text-[#6EE7B7]">
             Thematic Framework · Founding Stage
           </p>
 
-          <h1 className="mt-2.5 font-editorial text-4xl font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl">
+          <h1 className="mt-2.5 font-editorial text-4xl font-bold leading-[1.08] tracking-tight !text-white sm:text-5xl">
             Understanding challenges.{' '}
-            <span className="text-[#F8D37D]">Informing meaningful action.</span>
+            <span className="!text-[#F8D37D]">Informing meaningful action.</span>
           </h1>
 
-          <BrushUnderline color="#E5A323" className="mt-2 h-2.5 w-36" />
+          <BrushUnderline color="#E5A323" className="mt-2.5 h-2.5 w-36" />
 
-          <p className="mt-3.5 max-w-2xl text-sm leading-7 text-slate-100 sm:text-base">
+          <p className="mt-3.5 max-w-2xl text-base leading-7 !text-slate-100">
             Four interconnected thematic priorities guiding how SSHRC links
-            local evidence, community realities and policy dialogue across South
+            local evidence, community realities, and policy dialogue across South
             Sudan.
           </p>
 
-          <div className="mt-5 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap gap-3">
             <a
               href="#intervention-areas"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#16804A] px-5 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-[#136E3F]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#16804A] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#136E3F]"
             >
               Explore themes <span aria-hidden="true">↓</span>
             </a>
             <Link
               to="/research"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-[#05243A]/55 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-xs transition-colors hover:bg-[#05243A]/80"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-[#041D30]/70 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#041D30]"
             >
               Research agenda
             </Link>
           </div>
         </div>
 
-        <div className="border-t border-white/15 pt-3 font-mono text-[11px] text-white/75">
+        <div className="border-t border-white/15 pt-3 font-mono text-[11px] !text-white/80">
           Proposed thematic priorities · Pending formal operationalisation
         </div>
       </div>
@@ -224,29 +220,29 @@ function InterventionHero() {
 
 function InterventionIntroduction() {
   return (
-    <section className="mx-auto max-w-[1280px] px-5 py-12 sm:px-8 lg:px-10">
+    <section className="mx-auto max-w-[1280px] px-5 py-14 sm:px-8 lg:px-10">
       <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-12">
         <Reveal>
           <div>
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#16804A]">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
               Thematic Priorities
             </p>
-            <h2 className="mt-2 font-editorial text-2xl font-semibold leading-tight tracking-tight text-[#073858] sm:text-3xl">
-              Connecting research with the realities communities face.
+            <h2 className="mt-2 font-editorial text-3xl font-bold leading-tight tracking-tight text-[#073858]">
+              Connecting research with the realities communities face
             </h2>
           </div>
         </Reveal>
 
         <Reveal delay={0.1}>
-          <div className="space-y-3 text-sm leading-7 text-slate-600">
+          <div className="space-y-3 text-sm leading-7 text-slate-600 sm:text-base">
             <p>
               South Sudan faces interconnected humanitarian, social,
-              environmental and economic challenges that require
+              environmental, and economic challenges that require
               context-sensitive evidence and collaboration.
             </p>
             <p>
               SSHRC is developing its programmatic framework around four
-              thematic priorities to link local knowledge, research and
+              thematic priorities to link local knowledge, research, and
               policy-relevant dialogue.
             </p>
           </div>
@@ -261,78 +257,81 @@ function InterventionCard({ area, isActive, onSelect }) {
 
   return (
     <article
-      onClick={() => onSelect(area.id)}
-      className={`group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border bg-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-18px_rgba(7,56,88,0.28)] ${
-        isActive ? 'border-[#07558B] ring-2 ring-[#07558B]/15' : 'border-slate-200/90'
+      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+        isActive
+          ? 'border-[#07558B] ring-2 ring-[#07558B]/15'
+          : 'border-slate-200'
       }`}
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-0 left-0 z-10 w-1 transition-all group-hover:w-1.5"
-        style={{ backgroundColor: area.accent }}
-      />
-
-      <div className="relative h-36 overflow-hidden bg-[#073858]">
-        {!imgFailed && (
-          <img
-            src={area.image}
-            alt={area.title}
-            loading="lazy"
-            onError={() => setImgFailed(true)}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+      <button
+        type="button"
+        onClick={() => onSelect(area.id)}
+        className="flex h-full flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#07558B] focus-visible:ring-inset"
+      >
+        <div className="relative h-40 w-full overflow-hidden bg-[#05243A]">
+          {!imgFailed ? (
+            <img
+              src={area.image}
+              alt={area.title}
+              loading="lazy"
+              onError={() => setImgFailed(true)}
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+          ) : (
+            <div className="flex h-full w-full items-end bg-gradient-to-br from-[#05243A] to-[#07558B] p-4 text-white">
+              <span className="font-editorial text-2xl italic text-white/85">
+                {area.abbreviation}
+              </span>
+            </div>
+          )}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#05243A]/80 via-transparent to-transparent"
           />
-        )}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#05243A]/75 via-transparent to-transparent"
-        />
 
-        <span className="absolute bottom-2.5 left-4 font-editorial text-2xl font-semibold text-white/95">
-          {area.number}
-        </span>
+          <span className="absolute bottom-2.5 left-4 font-editorial text-2xl font-bold text-white/95">
+            {area.number}
+          </span>
 
-        <span
-          className="absolute right-3 top-3 rounded-full px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-white"
-          style={{ backgroundColor: area.accent }}
-        >
-          {area.abbreviation}
-        </span>
-      </div>
-
-      <div className="flex flex-1 flex-col justify-between p-4 pl-5">
-        <div>
-          <h3 className="font-editorial text-lg font-semibold leading-snug text-[#073858] group-hover:text-[#07558B]">
-            {area.title}
-          </h3>
-
-          <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-slate-600">
-            {area.description}
-          </p>
-
-          <ul className="mt-3 space-y-1 border-t border-slate-100 pt-2.5">
-            {area.focus.map((item) => (
-              <li
-                key={item}
-                className="flex items-center gap-2 text-[11px] leading-5 text-slate-600"
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: area.accent }}
-                />
-                <span className="truncate">{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-2.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#07558B]">
-          <span>Founding scope</span>
-          <span className="group-hover:text-[#16804A]">
-            {isActive ? 'Selected' : 'Focus →'}
+          <span className="absolute right-3 top-3 rounded-full bg-[#073858]/90 px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-white">
+            {area.abbreviation}
           </span>
         </div>
-      </div>
+
+        <div className="flex flex-1 flex-col justify-between p-5">
+          <div>
+            <h3 className="font-editorial text-xl font-bold leading-snug text-[#073858] group-hover:text-[#07558B]">
+              {area.title}
+            </h3>
+
+            <p className="mt-2 text-xs leading-6 text-slate-600">
+              {area.description}
+            </p>
+
+            <ul className="mt-3.5 space-y-1.5 border-t border-slate-100 pt-3">
+              {area.focus.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-center gap-2 text-xs text-slate-600"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#07558B]"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 font-mono text-[10px] font-bold uppercase tracking-wider text-[#07558B]">
+            <span>Founding scope</span>
+            <span className="group-hover:text-[#16804A]">
+              {isActive ? 'Selected' : 'Focus →'}
+            </span>
+          </div>
+        </div>
+      </button>
     </article>
   )
 }
@@ -351,17 +350,17 @@ function InterventionAreas() {
   return (
     <section
       id="intervention-areas"
-      className="scroll-mt-24 border-y border-slate-200/80 bg-[#F5F8FA]"
+      className="scroll-mt-24 border-y border-slate-200 bg-[#F4F7F9]"
     >
-      <div className="mx-auto max-w-[1280px] px-5 py-12 sm:px-8 lg:px-10">
+      <div className="mx-auto max-w-[1280px] px-5 py-14 sm:px-8 lg:px-10">
         <Reveal>
-          <div className="mb-6 flex flex-col gap-4 border-b border-slate-200 pb-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="mb-8 flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#16804A]">
+              <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
                 Four Thematic Areas
               </p>
-              <h2 className="mt-1 font-editorial text-2xl font-semibold text-[#073858] sm:text-3xl">
-                Programmatic focus areas.
+              <h2 className="mt-1 font-editorial text-3xl font-bold text-[#073858]">
+                Focus Areas
               </h2>
             </div>
 
@@ -375,7 +374,7 @@ function InterventionAreas() {
                 role="tab"
                 aria-selected={selectedId === 'all'}
                 onClick={() => setSelectedId('all')}
-                className={`rounded-full px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+                className={`rounded-full px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors ${
                   selectedId === 'all'
                     ? 'bg-[#073858] text-white'
                     : 'border border-slate-200 bg-white text-slate-600 hover:border-[#07558B]/40'
@@ -390,7 +389,7 @@ function InterventionAreas() {
                   role="tab"
                   aria-selected={selectedId === area.id}
                   onClick={() => setSelectedId(area.id)}
-                  className={`rounded-full px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+                  className={`rounded-full px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors ${
                     selectedId === area.id
                       ? 'bg-[#073858] text-white'
                       : 'border border-slate-200 bg-white text-slate-600 hover:border-[#07558B]/40'
@@ -404,7 +403,7 @@ function InterventionAreas() {
         </Reveal>
 
         <StaggerContainer
-          className={`grid gap-4 sm:grid-cols-2 ${
+          className={`grid gap-5 sm:grid-cols-2 ${
             selectedId === 'all' ? 'xl:grid-cols-4' : 'max-w-md'
           }`}
         >
@@ -419,9 +418,9 @@ function InterventionAreas() {
           ))}
         </StaggerContainer>
 
-        <div className="mt-5 flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 sm:flex-row sm:items-center">
-          <p className="text-xs leading-5 text-slate-600">
-            <strong className="font-semibold text-[#073858]">
+        <div className="mt-6 flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 sm:flex-row sm:items-center">
+          <p className="text-xs leading-6 text-slate-600">
+            <strong className="font-bold text-[#073858]">
               {selectedId === 'all' ? 'Scope note:' : `${activeArea.title}:`}
             </strong>{' '}
             Proposed thematic priorities within SSHRC’s developing framework,
@@ -431,7 +430,7 @@ function InterventionAreas() {
             <button
               type="button"
               onClick={() => setSelectedId('all')}
-              className="shrink-0 font-mono text-[11px] font-semibold text-[#07558B] hover:text-[#16804A]"
+              className="shrink-0 font-mono text-xs font-bold text-[#07558B] hover:text-[#16804A]"
             >
               Show all 4 →
             </button>
@@ -444,15 +443,15 @@ function InterventionAreas() {
 
 function InstitutionalApproach() {
   return (
-    <section className="mx-auto max-w-[1280px] px-5 py-12 sm:px-8 lg:px-10">
+    <section className="mx-auto max-w-[1280px] px-5 py-14 sm:px-8 lg:px-10">
       <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:gap-12">
         <Reveal>
           <div>
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#16804A]">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
               Our Approach
             </p>
-            <h2 className="mt-1.5 font-editorial text-2xl font-semibold text-[#073858] sm:text-3xl">
-              Evidence, context and collaboration.
+            <h2 className="mt-1.5 font-editorial text-3xl font-bold text-[#073858]">
+              Evidence, context, and collaboration
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-600">
               Grounding inquiry in local realities and sharing findings where
@@ -460,36 +459,26 @@ function InstitutionalApproach() {
             </p>
             <Link
               to="/research"
-              className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#07558B] hover:text-[#16804A]"
+              className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#07558B] hover:text-[#16804A]"
             >
               Explore our research <span aria-hidden="true">→</span>
             </Link>
           </div>
         </Reveal>
 
-        <StaggerContainer className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <StaggerContainer className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {APPROACH_STEPS.map((item) => (
             <StaggerItem key={item.number}>
-              <div className="relative h-full overflow-hidden rounded-xl border border-slate-200/90 bg-[#FCFDFE] p-4">
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-y-0 left-0 w-1"
-                  style={{ backgroundColor: item.accent }}
-                />
-                <div className="pl-2">
-                  <span
-                    className="font-mono text-[10px] font-bold"
-                    style={{ color: item.accent }}
-                  >
-                    {item.number}
-                  </span>
-                  <h3 className="mt-1 font-editorial text-lg font-semibold text-[#073858]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-5 text-slate-600">
-                    {item.description}
-                  </p>
-                </div>
+              <div className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 transition-colors hover:border-[#07558B]/40">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#073858]/[0.07] font-mono text-xs font-bold text-[#073858]">
+                  {item.number}
+                </span>
+                <h3 className="mt-3 font-editorial text-lg font-bold text-[#073858]">
+                  {item.title}
+                </h3>
+                <p className="mt-1.5 text-xs leading-6 text-slate-600">
+                  {item.description}
+                </p>
               </div>
             </StaggerItem>
           ))}
@@ -501,24 +490,24 @@ function InstitutionalApproach() {
 
 function CollaborationSection() {
   return (
-    <section className="border-t border-slate-200 bg-[#073858] text-white">
-      <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-5 py-9 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-10">
+    <section className="border-t border-slate-200 bg-[#05243A] text-white">
+      <div className="mx-auto flex max-w-[1280px] flex-col gap-5 px-5 py-12 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-10">
         <div className="max-w-2xl">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F8D37D]">
+          <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] !text-[#F8D37D]">
             Collaboration
           </p>
-          <h2 className="mt-0.5 font-editorial text-2xl font-semibold">
+          <h2 className="mt-1 font-editorial text-2xl font-bold !text-white">
             Interested in working with SSHRC?
           </h2>
-          <p className="mt-0.5 text-sm text-slate-200">
-            Connect with us on research exchange, consultations and thematic
+          <p className="mt-1 text-sm !text-slate-200">
+            Connect with us on research exchange, consultations, and thematic
             partnerships.
           </p>
         </div>
 
         <Link
-          to="/contact"
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#E5A323] px-5 py-2.5 text-sm font-semibold text-[#073858] transition-colors hover:bg-[#F1B43B]"
+          to="/contact#enquiry-form"
+          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#E5A323] px-5 py-3 text-sm font-bold text-[#05243A] transition-colors hover:bg-[#F8D37D]"
         >
           Get in touch <span aria-hidden="true">→</span>
         </Link>
@@ -530,7 +519,7 @@ function CollaborationSection() {
 function ProgramInterventions() {
   return (
     <MotionConfig reducedMotion="user">
-      <main className="overflow-hidden bg-white text-[#263746]">
+      <main className="overflow-hidden bg-white text-[#073858]">
         <ReadingProgressRule />
         <InterventionHero />
         <InterventionIntroduction />

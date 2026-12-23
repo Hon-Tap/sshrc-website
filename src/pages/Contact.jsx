@@ -4,28 +4,21 @@ import { MotionConfig, motion, useScroll, useSpring } from 'motion/react'
 
 import Reveal from '../components/animations/Reveal'
 
-// ======================================================
-// CONTACT & ENGAGEMENT DATA (SSHRC 2027–2031)
-// ======================================================
-
 const CONTACT_CHANNELS = [
   {
-    code: '01',
-    label: 'Proposed Headquarters',
+    label: 'Headquarters',
     value: 'Juba, Republic of South Sudan',
     note: 'Pending formal registration and premises confirmation.',
     accent: '#07558B',
   },
   {
-    code: '02',
-    label: 'Institutional Email',
+    label: 'Email Desk',
     value: 'To be confirmed upon launch',
     note: 'Official correspondence channel.',
     accent: '#16804A',
   },
   {
-    code: '03',
-    label: 'Telephone Desk',
+    label: 'Telephone',
     value: 'To be confirmed upon launch',
     note: 'Direct institutional enquiries.',
     accent: '#E5A323',
@@ -33,64 +26,20 @@ const CONTACT_CHANNELS = [
 ]
 
 const ENQUIRY_TYPES = [
-  { value: '', label: 'Select enquiry category' },
-  { value: 'General enquiry', label: 'General enquiry' },
-  { value: 'Research collaboration', label: 'Research collaboration' },
-  { value: 'Publications & data', label: 'Publications & data' },
-  { value: 'Partnership opportunities', label: 'Partnership opportunities' },
-  { value: 'Capacity building', label: 'Capacity building & fellowships' },
-  { value: 'Media & communications', label: 'Media & communications' },
+  'General enquiry',
+  'Research collaboration',
+  'Publications & data',
+  'Partnership opportunities',
+  'Capacity building & fellowships',
+  'Media & communications',
 ]
 
 const ENGAGEMENT_TRACKS = [
-  {
-    code: '01',
-    title: 'Researchers & Universities',
-    summary: 'Joint studies, methods clinics and peer exchange.',
-  },
-  {
-    code: '02',
-    title: 'Humanitarian & Policy Actors',
-    summary: 'Evidence needs, assessments and decision briefs.',
-  },
-  {
-    code: '03',
-    title: 'Development Partners',
-    summary: 'Founding consultations and institutional alignment.',
-  },
-  {
-    code: '04',
-    title: 'Communities & Civil Society',
-    summary: 'Local priorities, ethics and participatory dialogue.',
-  },
+  'Researchers & Universities — joint studies and peer exchange',
+  'Humanitarian & Policy Actors — assessments and briefs',
+  'Development Partners — consultations and alignment',
+  'Communities & Civil Society — ethics and local priorities',
 ]
-
-// ======================================================
-// HARMONIZED ACCENTS
-// ======================================================
-
-function BrushUnderline({ color = '#E5A323', className = 'w-28 h-2.5' }) {
-  return (
-    <svg
-      viewBox="0 0 180 18"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-      preserveAspectRatio="none"
-    >
-      <motion.path
-        d="M3 12.5C42 5.2 94 3.4 177 8.8"
-        stroke={color}
-        strokeWidth="4.2"
-        strokeLinecap="round"
-        initial={{ pathLength: 0, opacity: 0.4 }}
-        whileInView={{ pathLength: 1, opacity: 0.92 }}
-        viewport={{ once: true, amount: 0.6 }}
-        transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-      />
-    </svg>
-  )
-}
 
 function ReadingProgressRule() {
   const { scrollYProgress } = useScroll()
@@ -104,37 +53,33 @@ function ReadingProgressRule() {
     <motion.div
       aria-hidden="true"
       style={{ scaleX }}
-      className="fixed left-0 right-0 top-0 z-50 h-[2.5px] origin-left bg-gradient-to-r from-[#07558B] via-[#16804A] to-[#E5A323]"
+      className="fixed left-0 right-0 top-0 z-50 h-[3px] origin-left bg-gradient-to-r from-[#07558B] via-[#16804A] to-[#E5A323]"
     />
   )
 }
-
-// ======================================================
-// SECTIONS
-// ======================================================
 
 function ContactHero() {
   const [heroFailed, setHeroFailed] = useState(false)
 
   return (
-    <section className="relative overflow-hidden bg-[#062B45] text-white">
+    <section className="relative overflow-hidden bg-[#05243A] text-white">
       {!heroFailed && (
         <img
           src="/images/hero/slide-2-peace.jpg"
           alt="Dialogue and consultation in South Sudan"
           onError={() => setHeroFailed(true)}
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-50"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
         />
       )}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-[#05243A]/92 via-[#073858]/72 to-[#05243A]/55"
+        className="absolute inset-0 bg-gradient-to-r from-[#041D30]/95 via-[#073858]/80 to-[#041D30]/70"
       />
 
-      <div className="relative z-10 mx-auto flex min-h-[380px] max-w-[1280px] flex-col justify-between px-5 py-10 sm:px-8 lg:min-h-[430px] lg:px-10 lg:py-12">
+      <div className="relative z-10 mx-auto flex min-h-[340px] max-w-[1280px] flex-col justify-between px-5 py-10 sm:px-8 lg:px-10">
         <nav
           aria-label="Breadcrumb"
-          className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-white/70"
+          className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-white/75"
         >
           <Link to="/" className="transition hover:text-white">
             Home
@@ -143,37 +88,36 @@ function ContactHero() {
           <span className="text-[#F8D37D]">Contact</span>
         </nav>
 
-        <div className="max-w-3xl py-4">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#75E3BE]">
+        <div className="max-w-2xl py-6">
+          <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#6EE7B7]">
             Institutional Correspondence
           </p>
-          <h1 className="mt-3 font-editorial text-4xl font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl">
-            Connect with <span className="text-[#F8D37D]">SSHRC.</span>
+          <h1 className="mt-2 font-editorial text-4xl font-bold leading-tight text-white sm:text-5xl">
+            Connect with <span className="text-[#F8D37D]">SSHRC</span>
           </h1>
-          <BrushUnderline color="#E5A323" className="mt-2 h-2.5 w-32" />
-          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-100">
-            Open dialogue for researchers, humanitarian practitioners,
-            universities and partners interested in locally grounded evidence.
+          <p className="mt-3 text-base leading-7 text-slate-100">
+            Reach out for research collaboration, publications, partnerships, or
+            general questions.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <a
               href="#enquiry-form"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#16804A] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#136E3F]"
+              className="rounded-xl bg-[#16804A] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#136E3F]"
             >
-              Send an enquiry <span aria-hidden="true">↓</span>
+              Send an enquiry ↓
             </a>
             <Link
               to="/about"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-[#05243A]/55 px-5 py-3 text-sm font-semibold text-white backdrop-blur-xs transition-colors hover:bg-[#05243A]/80"
+              className="rounded-xl border border-white/30 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/10"
             >
               Founding profile
             </Link>
           </div>
         </div>
 
-        <div className="border-t border-white/15 pt-3 font-mono text-[11px] text-white/75">
+        <p className="border-t border-white/15 pt-3 font-mono text-[11px] text-white/75">
           Juba, Republic of South Sudan · Founding consultation stage
-        </div>
+        </p>
       </div>
     </section>
   )
@@ -181,240 +125,222 @@ function ContactHero() {
 
 function ContactChannels() {
   return (
-    <section className="border-b border-slate-200/80 bg-[#F7F9FB]">
-      <div className="mx-auto max-w-[1280px] px-5 py-12 sm:px-8 lg:px-10">
-        <div className="grid gap-4 md:grid-cols-3">
-          {CONTACT_CHANNELS.map((item) => (
-            <article
-              key={item.code}
-              className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5"
-            >
-              <span
-                aria-hidden="true"
-                className="absolute inset-y-0 left-0 w-1"
-                style={{ backgroundColor: item.accent }}
-              />
-              <div className="pl-2">
-                <span
-                  className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]"
-                  style={{ color: item.accent }}
-                >
-                  {item.code} · {item.label}
-                </span>
-                <p className="mt-2 font-editorial text-lg font-semibold text-[#073858]">
-                  {item.value}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">{item.note}</p>
-              </div>
-            </article>
-          ))}
-        </div>
+    <section className="border-b border-slate-200 bg-[#F4F7F9]">
+      <div className="mx-auto grid max-w-[1280px] gap-4 px-5 py-10 sm:px-8 md:grid-cols-3 lg:px-10">
+        {CONTACT_CHANNELS.map((item) => (
+          <div
+            key={item.label}
+            className="rounded-xl border border-slate-200 bg-white p-5"
+            style={{ borderLeftWidth: 4, borderLeftColor: item.accent }}
+          >
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+              {item.label}
+            </p>
+            <p className="mt-1.5 font-editorial text-lg font-bold text-[#073858]">
+              {item.value}
+            </p>
+            <p className="mt-1 text-xs text-slate-600">{item.note}</p>
+          </div>
+        ))}
       </div>
     </section>
   )
 }
 
 function EnquirySection() {
-  const [formData, setFormData] = useState({
+  const [form, setForm] = useState({
     fullName: '',
     email: '',
     organisation: '',
-    enquiryType: '',
-    subject: '',
+    enquiryType: 'General enquiry',
     message: '',
     consent: false,
   })
   const [notice, setNotice] = useState('')
 
-  function handleChange(event) {
-    const { name, value, type, checked } = event.target
-    setFormData((prev) => ({
+  function updateField(e) {
+    const { name, value, type, checked } = e.target
+    setForm((prev) => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }))
     if (notice) setNotice('')
   }
 
-  function handleSubmit(event) {
-    event.preventDefault()
+  function handleSubmit(e) {
+    e.preventDefault()
     setNotice(
-      'Draft recorded locally for preview. Live inbox routing is not yet active while SSHRC completes registration and institutional confirmation.'
+      'Draft saved locally for preview. Live inbox routing activates once SSHRC completes registration.'
     )
   }
 
-  const inputClass =
-    'mt-1.5 w-full rounded-xl border border-slate-200 bg-[#FCFDFE] px-3.5 py-2.5 text-sm text-[#073858] outline-none transition placeholder:text-slate-400 focus:border-[#07558B] focus:bg-white focus:ring-2 focus:ring-[#07558B]/15'
+  function handleReset() {
+    setForm({
+      fullName: '',
+      email: '',
+      organisation: '',
+      enquiryType: 'General enquiry',
+      message: '',
+      consent: false,
+    })
+    setNotice('')
+  }
 
-  const labelClass =
-    'block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#073858]'
+  const fieldClass =
+    'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#073858] outline-none transition focus:border-[#07558B]'
 
   return (
     <section
       id="enquiry-form"
-      className="mx-auto max-w-[1280px] scroll-mt-24 px-5 py-16 sm:px-8 lg:px-10"
+      className="mx-auto max-w-[1280px] scroll-mt-24 px-5 py-14 sm:px-8 lg:px-10"
     >
-      <div className="grid items-start gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
+      <div className="grid items-start gap-10 lg:grid-cols-[0.8fr_1.2fr]">
         <Reveal>
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div>
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#16804A]">
+              <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
                 Enquiry Desk
               </p>
-              <h2 className="mt-2 font-editorial text-3xl font-semibold text-[#073858]">
-                Direct institutional note.
+              <h2 className="mt-1.5 font-editorial text-3xl font-bold text-[#073858]">
+                Send a short note
               </h2>
-              <p className="mt-3 text-sm leading-7 text-slate-600">
-                Share your scope, timeline or collaboration question. Please
-                omit sensitive personal data or confidential field records in
-                this pre-launch form.
+              <p className="mt-2.5 text-sm leading-7 text-slate-600">
+                Share your question or collaboration idea. Please avoid sending
+                sensitive personal details or confidential field files.
               </p>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <ul className="space-y-2.5 text-xs leading-6 text-slate-700">
               {ENGAGEMENT_TRACKS.map((track) => (
-                <div
-                  key={track.code}
-                  className="rounded-xl border border-slate-200/80 bg-[#FAFBFD] px-4 py-3"
+                <li
+                  key={track}
+                  className="rounded-xl border border-slate-200 bg-[#F7FAFC] px-4 py-2.5"
                 >
-                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#16804A]">
-                    {track.code} · {track.title}
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-600">
-                    {track.summary}
-                  </p>
-                </div>
+                  {track}
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </Reveal>
 
-        <Reveal delay={0.08}>
+        <Reveal delay={0.06}>
           <form
             onSubmit={handleSubmit}
-            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_18px_44px_-28px_rgba(7,56,88,0.28)] sm:p-8"
+            className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="fullName" className={labelClass}>
+                <label
+                  htmlFor="fullName"
+                  className="block text-xs font-bold text-[#073858]"
+                >
                   Full name *
                 </label>
                 <input
                   id="fullName"
                   name="fullName"
                   type="text"
-                  autoComplete="name"
                   required
-                  value={formData.fullName}
-                  onChange={handleChange}
-                  placeholder="Dr. / Mr. / Ms. Full Name"
-                  className={inputClass}
+                  value={form.fullName}
+                  onChange={updateField}
+                  placeholder="Your name"
+                  className={fieldClass}
                 />
               </div>
 
               <div>
-                <label htmlFor="email" className={labelClass}>
-                  Institutional email *
+                <label
+                  htmlFor="email"
+                  className="block text-xs font-bold text-[#073858]"
+                >
+                  Email *
                 </label>
                 <input
                   id="email"
                   name="email"
                   type="email"
-                  autoComplete="email"
                   required
-                  value={formData.email}
-                  onChange={handleChange}
+                  value={form.email}
+                  onChange={updateField}
                   placeholder="name@institution.org"
-                  className={inputClass}
+                  className={fieldClass}
                 />
               </div>
             </div>
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="organisation" className={labelClass}>
-                  Organisation / Institution
+                <label
+                  htmlFor="organisation"
+                  className="block text-xs font-bold text-[#073858]"
+                >
+                  Organisation
                 </label>
                 <input
                   id="organisation"
                   name="organisation"
                   type="text"
-                  autoComplete="organization"
-                  value={formData.organisation}
-                  onChange={handleChange}
-                  placeholder="University, NGO or agency"
-                  className={inputClass}
+                  value={form.organisation}
+                  onChange={updateField}
+                  placeholder="University, NGO, or agency"
+                  className={fieldClass}
                 />
               </div>
 
               <div>
-                <label htmlFor="enquiryType" className={labelClass}>
-                  Category *
+                <label
+                  htmlFor="enquiryType"
+                  className="block text-xs font-bold text-[#073858]"
+                >
+                  Topic
                 </label>
                 <select
                   id="enquiryType"
                   name="enquiryType"
-                  required
-                  value={formData.enquiryType}
-                  onChange={handleChange}
-                  className={inputClass}
+                  value={form.enquiryType}
+                  onChange={updateField}
+                  className={fieldClass}
                 >
-                  {ENQUIRY_TYPES.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
+                  {ENQUIRY_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
                     </option>
                   ))}
                 </select>
               </div>
             </div>
 
-            <div className="mt-4">
-              <label htmlFor="subject" className={labelClass}>
-                Subject *
-              </label>
-              <input
-                id="subject"
-                name="subject"
-                type="text"
-                required
-                value={formData.subject}
-                onChange={handleChange}
-                placeholder="Brief summary of your enquiry"
-                className={inputClass}
-              />
-            </div>
-
-            <div className="mt-4">
-              <label htmlFor="message" className={labelClass}>
+            <div>
+              <label
+                htmlFor="message"
+                className="block text-xs font-bold text-[#073858]"
+              >
                 Message *
               </label>
               <textarea
                 id="message"
                 name="message"
-                rows={5}
+                rows={4}
                 required
                 minLength={10}
-                maxLength={3000}
-                value={formData.message}
-                onChange={handleChange}
-                placeholder="Outline the context, question or proposed collaboration..."
-                className={`${inputClass} resize-y`}
+                value={form.message}
+                onChange={updateField}
+                placeholder="How can we help?"
+                className={`${fieldClass} resize-y`}
               />
-              <p className="mt-1.5 text-right font-mono text-[10px] text-slate-400">
-                {formData.message.length}/3000
-              </p>
             </div>
 
-            <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-xs leading-6 text-slate-600">
+            <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-6 text-slate-600">
               <input
                 type="checkbox"
                 name="consent"
                 required
-                checked={formData.consent}
-                onChange={handleChange}
+                checked={form.consent}
+                onChange={updateField}
                 className="mt-1 h-4 w-4 shrink-0 accent-[#07558B]"
               />
               <span>
-                I consent to this enquiry being reviewed once SSHRC’s official
+                I agree to have this note held for review once SSHRC’s official
                 correspondence desk opens. *
               </span>
             </label>
@@ -423,18 +349,27 @@ function EnquirySection() {
               <div
                 role="status"
                 aria-live="polite"
-                className="mt-4 rounded-xl border border-[#E5A323]/40 bg-[#FFF9EA] px-4 py-3 text-xs leading-6 text-[#6B4E16]"
+                className="rounded-xl border border-[#E5A323]/50 bg-[#FFF9EA] px-4 py-3 text-xs text-[#6B4E16]"
               >
                 {notice}
               </div>
             )}
 
-            <button
-              type="submit"
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#073858] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#07558B]"
-            >
-              Submit enquiry <span aria-hidden="true">→</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="submit"
+                className="flex-1 rounded-xl bg-[#073858] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#07558B]"
+              >
+                Send enquiry →
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                className="rounded-xl border border-slate-200 px-4 py-3 text-xs font-bold text-slate-600 transition hover:bg-slate-50"
+              >
+                Clear
+              </button>
+            </div>
           </form>
         </Reveal>
       </div>
@@ -445,21 +380,21 @@ function EnquirySection() {
 function Contact() {
   return (
     <MotionConfig reducedMotion="user">
-      <main className="bg-white text-[#263746]">
+      <main className="bg-white text-[#073858]">
         <ReadingProgressRule />
         <ContactHero />
         <ContactChannels />
         <EnquirySection />
-        <section className="border-t border-slate-200 bg-[#073858] text-white">
+        <section className="border-t border-slate-200 bg-[#05243A] text-white">
           <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-5 py-10 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-10">
             <p className="text-sm text-slate-200">
               Explore SSHRC’s 2027–2031 research tracks and planned outputs.
             </p>
             <Link
               to="/research"
-              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#E5A323] px-5 py-3 text-sm font-semibold text-[#073858] transition-colors hover:bg-[#F1B43B]"
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#E5A323] px-5 py-2.5 text-sm font-bold text-[#05243A] transition hover:bg-[#F8D37D]"
             >
-              Explore research <span aria-hidden="true">→</span>
+              Explore research →
             </Link>
           </div>
         </section>

@@ -1,10 +1,11 @@
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, Link } from 'react-router-dom'
 
 // ======================================================
-// PUBLIC LAYOUT
+// LAYOUTS
 // ======================================================
 
 import MainLayout from './layouts/MainLayout'
+import AdminLayout from './layouts/AdminLayout'
 
 // ======================================================
 // PUBLIC PAGES
@@ -23,12 +24,24 @@ import Contact from './pages/Contact'
 import Team from './pages/Team'
 
 // ======================================================
+// ADMIN PAGES
+// ======================================================
+
+import Login from './admin/Login'
+import Dashboard from './admin/Dashboard'
+import NewsAdmin from './admin/News'
+import PublicationsAdmin from './admin/Publications'
+import ResearchAdmin from './admin/Research'
+import InterventionsAdmin from './admin/Interventions'
+import FloodHotspotsAdmin from './admin/FloodHotspots'
+
+// ======================================================
 // 404 - PAGE NOT FOUND
 // ======================================================
 
 function NotFound() {
   return (
-    <section className="flex min-h-[70vh] items-center justify-center bg-[#F5F8FA] px-5 py-20">
+    <section className="flex min-h-[70vh] items-center justify-center bg-[#F4F7F9] px-5 py-20">
       <div className="mx-auto max-w-xl text-center">
         <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#16804A]">
           SSHRC | Page Not Found
@@ -43,14 +56,14 @@ function NotFound() {
         </h2>
 
         <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-slate-600">
-          The page you are looking for may have been moved, removed or is
+          The page you are looking for may have been moved, removed, or is
           temporarily unavailable. Please return to the SSHRC homepage to
           continue exploring.
         </p>
 
         <Link
           to="/"
-          className="mt-8 inline-flex items-center gap-3 rounded-lg bg-[#07558B] px-7 py-3.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#073858] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16804A]"
+          className="mt-8 inline-flex items-center gap-3 rounded-xl bg-[#07558B] px-7 py-3.5 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#073858] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16804A]"
         >
           Return to homepage
           <span aria-hidden="true">→</span>
@@ -61,58 +74,46 @@ function NotFound() {
 }
 
 // ======================================================
-// PUBLIC WEBSITE ROUTES
-// ======================================================
-
-function PublicRoutes() {
-  return (
-    <MainLayout>
-      <Routes>
-        {/* Homepage */}
-        <Route path="/" element={<Home />} />
-
-        {/* Institutional profile */}
-        <Route path="/about" element={<About />} />
-        
-        <Route path="/team" element={<Team />} />
-
-        {/* Research and research programmes */}
-        <Route path="/research/*" element={<Research />} />
-
-        {/* Program interventions */}
-        <Route path="/program-interventions" element={<ProgramInterventions />} />
-
-        {/* Humanitarian Research Observatory */}
-        <Route path="/observatory" element={<Observatory />} />
-
-        {/* Publications and resources */}
-        <Route path="/publications/*" element={<Publications />} />
-
-        {/* Capacity building */}
-        <Route path="/capacity-building" element={<CapacityBuilding />} />
-
-        {/* Newsroom & single dispatch */}
-        <Route path="/news" element={<News />} />
-        <Route path="/news/:slug" element={<NewsDetail />} />
-
-        {/* Contact SSHRC */}
-        <Route path="/contact" element={<Contact />} />
-
-        {/* Unmatched routes */}
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </MainLayout>
-  )
-}
-
-// ======================================================
-// MAIN APPLICATION
+// APPLICATION ROUTER
 // ======================================================
 
 function App() {
   return (
     <BrowserRouter>
-      <PublicRoutes />
+      <Routes>
+        {/* Standalone Admin Login */}
+        <Route path="/admin/login" element={<Login />} />
+
+        {/* Protected / Session-Gated CMS */}
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="news" element={<NewsAdmin />} />
+          <Route path="publications" element={<PublicationsAdmin />} />
+          <Route path="research" element={<ResearchAdmin />} />
+          <Route path="interventions" element={<InterventionsAdmin />} />
+          <Route path="flood-hotspots" element={<FloodHotspotsAdmin />} />
+          <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Route>
+
+        {/* Public Website */}
+        <Route element={<MainLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/team" element={<Team />} />
+          <Route path="/research/*" element={<Research />} />
+          <Route
+            path="/program-interventions"
+            element={<ProgramInterventions />}
+          />
+          <Route path="/observatory" element={<Observatory />} />
+          <Route path="/publications/*" element={<Publications />} />
+          <Route path="/capacity-building" element={<CapacityBuilding />} />
+          <Route path="/news" element={<News />} />
+          <Route path="/news/:slug" element={<NewsDetail />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
     </BrowserRouter>
   )
 }

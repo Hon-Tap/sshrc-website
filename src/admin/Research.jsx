@@ -1,0 +1,503 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+
+import { supabase } from '../services/supabase'
+
+const EMPTY_FORM = {
+  title: '',
+  slug: '',
+  programme: 'Governance & Peace',
+  summary: '',
+  methodology: '',
+  cover_image_url: '',
+  status: 'draft',
+  is_featured: false,
+  published_at: '',
+}
+
+function toSlug(value = '') {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+}
+
+function formatDateInput(value) {
+  if (!value) return ''
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toISOString().slice(0, 16)
+}
+
+function formatDisplayDate(value) {
+  if (!value) return 'Unscheduled'
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return 'Unscheduled'
+  return d.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+function ResearchAdmin() {
+  const [items, setItems] = useState([])
+  const [form, setForm] = useState(EMPTY_FORM)
+  const [editingId, setEditingId] = useState(null)
+  const [slugTouched, setSlugTouched] = useState(false)
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [feedback, setFeedback] = useState(null)
+
+  async function loadResearch() {
+    setLoading(true)
+    const { data, error } = await supabase
+      .from('research_items')
+      .select(
+        'id, title, slug, programme, summary, methodology, cover_image_url, status, is_featured, published_at, created_at'
+      )
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      setFeedback({ type: 'error', message: error.message })
+    } else {
+      setItems(data ?? [])
+    }
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    loadResearch()
+  }, [])
+
+  function handleFieldChange(e) {
+    const { name, value, type, checked } = e.target
+    setForm((prev) => {
+      const nextValue = type === 'checkbox' ? checked : value
+      const next = { ...prev, [name]: nextValue }
+      if (name === 'title' && !slugTouched) {
+        next.slug = toSlug(value)
+      }
+      return next
+    })
+    if (name === 'slug') setSlugTouched(true)
+  }
+
+  function startCreate() {
+    setEditingId(null)
+    setSlugTouched(false)
+    setForm(EMPTY_FORM)
+    setFeedback(null)
+  }
+
+  function startEdit(item) {
+    setEditingId(item.id)
+    setSlugTouched(true)
+    setForm({
+      title: item.title || '',
+      slug: item.slug || '',
+      programme: item.programme || 'Governance & Peace',
+      summary: item.summary || '',
+      methodology: item.methodology || '',
+      cover_image_url: item.cover_image_url || '',
+      status: item.status || 'draft',
+      is_featured: Boolean(item.is_featured),
+      published_at: formatDateInput(item.published_at),
+    })
+    setFeedback(null)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setSaving(true)
+    setFeedback(null)
+
+    const cleanSlug = toSlug(form.slug || form.title)
+    const publishedIso =
+      form.status === 'published'
+        ? form.published_at
+          ? new Date(form.published_at).toISOString()
+          : new Date().toISOString()
+        : form.published_at
+          ? new Date(form.published_at).toISOString()
+          : null
+
+    const payload = {
+      title: form.title.trim(),
+      slug: cleanSlug,
+      programme: form.programme.trim() || 'Governance & Peace',
+      summary: form.summary.trim(),
+      methodology: form.methodology.trim() || null,
+      cover_image_url: form.cover_image_url.trim() || null,
+      status: form.status,
+      is_featured: form.is_featured,
+      published_at: publishedIso,
+    }
+
+    const query = editingId
+      ? supabase.from('research_items').update(payload).eq('id', editingId)
+      : supabase.from('research_items').insert(payload)
+
+    const { error } = await query
+
+    if (error) {
+      setFeedback({ type: 'error', message: error.message })
+    } else {
+      setFeedback({
+        type: 'success',
+        message: editingId ? 'Research item updated.' : 'Research item saved.',
+      })
+      startCreate()
+      await loadResearch()
+    }
+    setSaving(false)
+  }
+
+  async function handleToggleStatus(item) {
+    const nextStatus = item.status === 'published' ? 'draft' : 'published'
+    const payload = {
+      status: nextStatus,
+      published_at:
+        nextStatus === 'published'
+          ? item.published_at || new Date().toISOString()
+          : item.published_at,
+    }
+
+    const { error } = await supabase
+      .from('research_items')
+      .update(payload)
+      .eq('id', item.id)
+
+    if (error) {
+      setFeedback({ type: 'error', message: error.message })
+    } else {
+      setFeedback({ type: 'success', message: `Marked as ${nextStatus}.` })
+      await loadResearch()
+    }
+  }
+
+  async function handleDelete(item) {
+    const confirmed = window.confirm(`Delete "${item.title}"?`)
+    if (!confirmed) return
+
+    const { error } = await supabase
+      .from('research_items')
+      .delete()
+      .eq('id', item.id)
+
+    if (error) {
+      setFeedback({ type: 'error', message: error.message })
+    } else {
+      if (editingId === item.id) startCreate()
+      setFeedback({ type: 'success', message: 'Research item deleted.' })
+      await loadResearch()
+    }
+  }
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return items
+    return items.filter((r) =>
+      [r.title, r.slug, r.programme, r.status]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    )
+  }, [items, search])
+
+  const inputClass =
+    'mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#073858] outline-none transition focus:border-[#07558B]'
+
+  return (
+    <div className="space-y-8">
+      <header className="flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-[#073858]">
+            research_items
+          </p>
+          <h1 className="mt-1 font-editorial text-3xl font-bold text-[#073858]">
+            Research Programmes &amp; Items
+          </h1>
+        </div>
+        {editingId && (
+          <button
+            type="button"
+            onClick={startCreate}
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-[#073858] hover:bg-slate-50"
+          >
+            + Cancel edit &amp; create new
+          </button>
+        )}
+      </header>
+
+      {feedback && (
+        <div
+          role="status"
+          className={`rounded-xl border px-4 py-3 text-sm ${
+            feedback.type === 'error'
+              ? 'border-red-200 bg-red-50 text-red-800'
+              : 'border-[#16804A]/30 bg-[#16804A]/10 text-[#0F5A34]'
+          }`}
+        >
+          {feedback.message}
+        </div>
+      )}
+
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="font-editorial text-xl font-bold text-[#073858]">
+            {editingId ? 'Edit research item' : 'Add research item'}
+          </h2>
+          <span className="font-mono text-[11px] text-slate-400">
+            /research#{form.slug || 'track'}
+          </span>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label className="block text-xs font-bold text-[#073858]">
+              Title *
+            </label>
+            <input
+              name="title"
+              type="text"
+              required
+              value={form.title}
+              onChange={handleFieldChange}
+              placeholder="Subnational Peace & Local Authority Study"
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#073858]">
+              Slug *
+            </label>
+            <input
+              name="slug"
+              type="text"
+              required
+              value={form.slug}
+              onChange={handleFieldChange}
+              placeholder="subnational-peace-local-authority"
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className="block text-xs font-bold text-[#073858]">
+              Programme / Lens
+            </label>
+            <input
+              name="programme"
+              type="text"
+              value={form.programme}
+              onChange={handleFieldChange}
+              placeholder="Governance & Peace"
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#073858]">
+              Status
+            </label>
+            <select
+              name="status"
+              value={form.status}
+              onChange={handleFieldChange}
+              className={inputClass}
+            >
+              <option value="draft">Draft</option>
+              <option value="published">Published</option>
+              <option value="archived">Archived</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#073858]">
+              Publish date
+            </label>
+            <input
+              name="published_at"
+              type="datetime-local"
+              value={form.published_at}
+              onChange={handleFieldChange}
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-[#073858]">
+            Cover image URL
+          </label>
+          <input
+            name="cover_image_url"
+            type="url"
+            value={form.cover_image_url}
+            onChange={handleFieldChange}
+            placeholder="https://... or /images/lenses/..."
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-[#073858]">
+            Summary *
+          </label>
+          <textarea
+            name="summary"
+            rows={3}
+            required
+            value={form.summary}
+            onChange={handleFieldChange}
+            placeholder="Scope, core questions, and expected policy relevance."
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-[#073858]">
+            Methodology &amp; ethics notes
+          </label>
+          <textarea
+            name="methodology"
+            rows={3}
+            value={form.methodology}
+            onChange={handleFieldChange}
+            placeholder="Sampling approach, consent safeguards, and partner institutions."
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#073858]">
+            <input
+              type="checkbox"
+              name="is_featured"
+              checked={form.is_featured}
+              onChange={handleFieldChange}
+              className="h-4 w-4 accent-[#07558B]"
+            />
+            Feature on research highlights
+          </label>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="rounded-xl bg-[#073858] px-6 py-2.5 text-sm font-bold text-white transition hover:bg-[#07558B] disabled:opacity-60"
+          >
+            {saving
+              ? 'Saving…'
+              : editingId
+                ? 'Update research item'
+                : 'Save research item'}
+          </button>
+        </div>
+      </form>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="font-editorial text-xl font-bold text-[#073858]">
+            All Research Items ({filtered.length})
+          </h2>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter by title, programme, or status…"
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-[#073858] outline-none focus:border-[#07558B] sm:w-64"
+          />
+        </div>
+
+        {loading ? (
+          <div className="mt-4 space-y-2.5">
+            {[0, 1, 2].map((n) => (
+              <div key={n} className="h-14 animate-pulse rounded-xl bg-slate-100" />
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <p className="mt-4 text-sm text-slate-500">No matching research items.</p>
+        ) : (
+          <div className="mt-4 divide-y divide-slate-100">
+            {filtered.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-[#073858]">
+                      {item.title}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                        item.status === 'published'
+                          ? 'bg-[#16804A]/15 text-[#16804A]'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {item.status}
+                    </span>
+                    {item.is_featured && (
+                      <span className="rounded-full bg-[#E5A323]/20 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#8A5A00]">
+                        Featured
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                    {item.programme || 'Programme'} ·{' '}
+                    {formatDisplayDate(item.published_at || item.created_at)}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Link
+                    to="/research"
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    Page
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleStatus(item)}
+                    className="rounded-lg border border-[#07558B]/25 px-3 py-1.5 text-xs font-semibold text-[#07558B] hover:bg-[#F4F8FB]"
+                  >
+                    {item.status === 'published' ? 'Unpublish' : 'Publish'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startEdit(item)}
+                    className="rounded-lg bg-[#073858] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#07558B]"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(item)}
+                    className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
+
+export default ResearchAdmin

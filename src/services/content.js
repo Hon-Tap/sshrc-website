@@ -3,7 +3,9 @@ import { supabase } from './supabase'
 export async function getFeaturedResearch(limit = 3) {
   const { data, error } = await supabase
     .from('research_items')
-    .select('id, programme_id, title, slug, summary, category, is_featured, published_at')
+    .select(
+      'id, programme_id, title, slug, summary, category, is_featured, published_at'
+    )
     .eq('status', 'published')
     .eq('is_featured', true)
     .order('published_at', { ascending: false })
@@ -45,7 +47,9 @@ export async function getPublications(limit = 24) {
 export async function getFeaturedPublications(limit = 3) {
   const { data, error } = await supabase
     .from('publications')
-    .select('id, title, slug, summary, publication_type, pub_type, category, file_url, external_url, published_at')
+    .select(
+      'id, title, slug, summary, publication_type, pub_type, category, file_url, external_url, published_at'
+    )
     .eq('status', 'published')
     .eq('is_featured', true)
     .order('published_at', { ascending: false })
@@ -58,7 +62,9 @@ export async function getFeaturedPublications(limit = 3) {
 export async function getLatestNews(limit = 24) {
   const { data, error } = await supabase
     .from('news_articles')
-    .select('id, title, slug, category, excerpt, cover_image_url, is_featured, published_at')
+    .select(
+      'id, title, slug, category, excerpt, cover_image_url, is_featured, published_at'
+    )
     .eq('status', 'published')
     .order('is_featured', { ascending: false })
     .order('published_at', { ascending: false })
@@ -71,7 +77,9 @@ export async function getLatestNews(limit = 24) {
 export async function getNewsBySlug(slug) {
   const { data, error } = await supabase
     .from('news_articles')
-    .select('id, title, slug, category, excerpt, content, cover_image_url, is_featured, published_at')
+    .select(
+      'id, title, slug, category, excerpt, content, cover_image_url, is_featured, published_at'
+    )
     .eq('slug', slug)
     .eq('status', 'published')
     .maybeSingle()
@@ -89,6 +97,21 @@ export async function getObservatoryDatasets(limit = 36) {
     .eq('status', 'published')
     .order('is_featured', { ascending: false })
     .order('published_at', { ascending: false })
+    .limit(limit)
+
+  if (error) throw error
+  return data ?? []
+}
+
+export async function getFloodHotspots(limit = 36) {
+  const { data, error } = await supabase
+    .from('flood_hotspots')
+    .select(
+      'id, slug, name, state, severity, latitude, longitude, grid_x, grid_y, geojson, summary, source_note, status, sort_order, updated_at'
+    )
+    .eq('status', 'published')
+    .order('sort_order', { ascending: true })
+    .order('updated_at', { ascending: false })
     .limit(limit)
 
   if (error) throw error
