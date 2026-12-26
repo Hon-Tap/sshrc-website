@@ -20,6 +20,20 @@ const EMPTY_FORM = {
   published_at: '',
 }
 
+const PROGRAMME_CANDIDATES = [
+  'programme',
+  'track',
+  'pillar',
+  'lens',
+  'category',
+  'theme',
+]
+const METHODOLOGY_CANDIDATES = [
+  'methodology',
+  'methodology_notes',
+  'ethics_notes',
+]
+
 function toSlug(value = '') {
   return value
     .toLowerCase()
@@ -47,8 +61,46 @@ function formatDisplayDate(value) {
   })
 }
 
+function isMissingColumnError(error) {
+  const msg = (error?.message || '').toLowerCase()
+  return (
+    error?.code === '42703' ||
+    error?.code === 'PGRST204' ||
+    msg.includes('does not exist') ||
+    msg.includes('schema cache')
+  )
+}
+
+function extractMissingColumnName(error) {
+  const msg = error?.message || ''
+  const pgMatch = msg.match(
+    /column\s+(?:research_items\.)?["']?([a-z0-9_]+)["']?\s+does not exist/i
+  )
+  if (pgMatch?.[1]) return pgMatch[1]
+  const pgrstMatch = msg.match(/['"]([a-z0-9_]+)['"]\s+column/i)
+  if (pgrstMatch?.[1]) return pgrstMatch[1]
+  return null
+}
+
+function normalizeRow(row) {
+  return {
+    ...row,
+    programme:
+      row.programme ??
+      row.track ??
+      row.pillar ??
+      row.lens ??
+      row.category ??
+      row.theme ??
+      'Governance & Peace',
+    methodology:
+      row.methodology ?? row.methodology_notes ?? row.ethics_notes ?? '',
+  }
+}
+
 function ResearchAdmin() {
   const [items, setItems] = useState([])
+  const [availableCols, setAvailableCols] = useState(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
   const [originalCoverUrl, setOriginalCoverUrl] = useState('')
@@ -63,15 +115,18 @@ function ResearchAdmin() {
     setLoading(true)
     const { data, error } = await supabase
       .from('research_items')
-      .select(
-        'id, title, slug, programme, summary, methodology, cover_image_url, status, is_featured, published_at, created_at'
-      )
+      .select('*')
       .order('created_at', { ascending: false })
 
     if (error) {
       setFeedback({ type: 'error', message: error.message })
+      setItems([])
     } else {
-      setItems(data ?? [])
+      const rows = data ?? []
+      if (rows.length > 0) {
+        setAvailableCols(new Set(Object.keys(rows[0])))
+      }
+      setItems(rows.map(normalizeRow))
     }
     setLoading(false)
   }
@@ -150,48 +205,104 @@ function ResearchAdmin() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  function buildPayload(raw) {
+    const prog = raw.programme.trim() || 'Governance & Peace'
+    const meth = raw.methodology.trim() || null
+    const publishedIso =
+      raw.status === 'published'
+        ? raw.published_at
+          ? new Date(raw.published_at).toISOString()
+          : new Date().toISOString()
+        : raw.published_at
+          ? new Date(raw.published_at).toISOString()
+          : null
+
+    const candidate = {
+      title: raw.title.trim(),
+      slug: toSlug(raw.slug || raw.title),
+      summary: raw.summary.trim(),
+      cover_image_url: raw.cover_image_url.trim() || null,
+      status: raw.status,
+      is_featured: raw.is_featured,
+      published_at: publishedIso,
+      programme: prog,
+      track: prog,
+      pillar: prog,
+      lens: prog,
+      category: prog,
+      theme: prog,
+      methodology: meth,
+      methodology_notes: meth,
+      ethics_notes: meth,
+    }
+
+    if (!availableCols) return candidate
+
+    const filtered = {}
+    for (const [key, val] of Object.entries(candidate)) {
+      if (availableCols.has(key)) filtered[key] = val
+    }
+    return filtered
+  }
+
+  async function saveWithSchemaRetry(payload, targetId = null) {
+    const working = { ...payload }
+    const removed = new Set()
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const query = targetId
+        ? supabase.from('research_items').update(working).eq('id', targetId)
+        : supabase.from('research_items').insert(working)
+
+      const { error } = await query
+      if (!error) return { error: null, usedPayload: working }
+      if (!isMissingColumnError(error)) return { error, usedPayload: working }
+
+      const missingCol = extractMissingColumnName(error)
+      if (missingCol && missingCol in working && !removed.has(missingCol)) {
+        removed.add(missingCol)
+        delete working[missingCol]
+        continue
+      }
+
+      const fallbackCol = [
+        ...PROGRAMME_CANDIDATES,
+        ...METHODOLOGY_CANDIDATES,
+      ].find((col) => col in working && !removed.has(col))
+      if (fallbackCol) {
+        removed.add(fallbackCol)
+        delete working[fallbackCol]
+        continue
+      }
+
+      return { error, usedPayload: working }
+    }
+
+    return {
+      error: { message: 'Could not reconcile research_items table columns.' },
+      usedPayload: working,
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     setSaving(true)
     setFeedback(null)
 
-    const cleanSlug = toSlug(form.slug || form.title)
     const nextCoverUrl = form.cover_image_url.trim() || null
-    const publishedIso =
-      form.status === 'published'
-        ? form.published_at
-          ? new Date(form.published_at).toISOString()
-          : new Date().toISOString()
-        : form.published_at
-          ? new Date(form.published_at).toISOString()
-          : null
-
-    const payload = {
-      title: form.title.trim(),
-      slug: cleanSlug,
-      programme: form.programme.trim() || 'Governance & Peace',
-      summary: form.summary.trim(),
-      methodology: form.methodology.trim() || null,
-      cover_image_url: nextCoverUrl,
-      status: form.status,
-      is_featured: form.is_featured,
-      published_at: publishedIso,
-    }
-
-    const query = editingId
-      ? supabase.from('research_items').update(payload).eq('id', editingId)
-      : supabase.from('research_items').insert(payload)
-
-    const { error } = await query
+    const payload = buildPayload(form)
+    const { error, usedPayload } = await saveWithSchemaRetry(payload, editingId)
 
     if (error) {
       setFeedback({ type: 'error', message: error.message })
     } else {
-      if (
-        editingId &&
-        originalCoverUrl &&
-        originalCoverUrl !== nextCoverUrl
-      ) {
+      setAvailableCols((prev) => {
+        const next = new Set(prev || [])
+        Object.keys(usedPayload).forEach((k) => next.add(k))
+        return next
+      })
+
+      if (editingId && originalCoverUrl && originalCoverUrl !== nextCoverUrl) {
         try {
           await removeMediaByUrl(originalCoverUrl, 'research_items')
         } catch {
@@ -213,10 +324,14 @@ function ResearchAdmin() {
     const nextStatus = item.status === 'published' ? 'draft' : 'published'
     const payload = {
       status: nextStatus,
-      published_at:
-        nextStatus === 'published'
-          ? item.published_at || new Date().toISOString()
-          : item.published_at,
+      ...(availableCols?.has('published_at') || !availableCols
+        ? {
+            published_at:
+              nextStatus === 'published'
+                ? item.published_at || new Date().toISOString()
+                : item.published_at,
+          }
+        : {}),
     }
 
     const { error } = await supabase
@@ -567,7 +682,7 @@ function ResearchAdmin() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
                   <Link
                     to="/research"
                     className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"

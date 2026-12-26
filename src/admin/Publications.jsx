@@ -21,6 +21,8 @@ const EMPTY_FORM = {
   published_at: '',
 }
 
+const KIND_CANDIDATES = ['category', 'pub_type', 'type']
+
 function toSlug(value = '') {
   return value
     .toLowerCase()
@@ -48,25 +50,35 @@ function formatDisplayDate(value) {
   })
 }
 
-function isMissingCategoryError(error) {
+function isMissingColumnError(error) {
   const msg = (error?.message || '').toLowerCase()
   return (
-    msg.includes('category') &&
-    (msg.includes('does not exist') || msg.includes('schema cache'))
+    error?.code === '42703' ||
+    error?.code === 'PGRST204' ||
+    msg.includes('does not exist') ||
+    msg.includes('schema cache')
   )
 }
 
-function normalizeRow(row, kindColumn = 'category') {
+function extractMissingColumnName(error) {
+  const msg = error?.message || ''
+  const pgMatch = msg.match(/column\s+(?:publications\.)?["']?([a-z0-9_]+)["']?\s+does not exist/i)
+  if (pgMatch?.[1]) return pgMatch[1]
+  const pgrstMatch = msg.match(/['"]([a-z0-9_]+)['"]\s+column/i)
+  if (pgrstMatch?.[1]) return pgrstMatch[1]
+  return null
+}
+
+function normalizeRow(row) {
   return {
     ...row,
-    category: row.category ?? row.type ?? row.pub_type ?? 'Policy Brief',
-    _kindColumn: kindColumn,
+    category: row.category ?? row.pub_type ?? row.type ?? 'Policy Brief',
   }
 }
 
 function PublicationsAdmin() {
   const [items, setItems] = useState([])
-  const [kindColumn, setKindColumn] = useState('category')
+  const [availableCols, setAvailableCols] = useState(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
   const [originalUrls, setOriginalUrls] = useState({
@@ -83,35 +95,20 @@ function PublicationsAdmin() {
   async function loadPublications() {
     setLoading(true)
 
-    const baseCols =
-      'id, title, slug, summary, file_url, external_url, cover_image_url, status, is_featured, published_at, created_at'
-
-    let { data, error } = await supabase
+    const { data, error } = await supabase
       .from('publications')
-      .select(`${baseCols}, category`)
+      .select('*')
       .order('created_at', { ascending: false })
 
-    let resolvedCol = 'category'
-
-    if (error && isMissingCategoryError(error)) {
-      const fallback = await supabase
-        .from('publications')
-        .select(`${baseCols}, type`)
-        .order('created_at', { ascending: false })
-      data = fallback.data
-      error = fallback.error
-      resolvedCol = 'type'
-    }
-
     if (error) {
-      setFeedback({
-        type: 'error',
-        message: `${error.message} — run the SQL migration to add public.publications.category if needed.`,
-      })
+      setFeedback({ type: 'error', message: error.message })
       setItems([])
     } else {
-      setKindColumn(resolvedCol)
-      setItems((data ?? []).map((row) => normalizeRow(row, resolvedCol)))
+      const rows = data ?? []
+      if (rows.length > 0) {
+        setAvailableCols(new Set(Object.keys(rows[0])))
+      }
+      setItems(rows.map(normalizeRow))
     }
     setLoading(false)
   }
@@ -181,7 +178,7 @@ function PublicationsAdmin() {
     setForm({
       title: pub.title || '',
       slug: pub.slug || '',
-      category: pub.category || pub.type || 'Policy Brief',
+      category: pub.category || pub.pub_type || pub.type || 'Policy Brief',
       summary: pub.summary || '',
       file_url: pub.file_url || '',
       external_url: pub.external_url || '',
@@ -194,31 +191,80 @@ function PublicationsAdmin() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  async function persistPayload(basePayload, targetId = null) {
-    const run = (payload) =>
-      targetId
-        ? supabase.from('publications').update(payload).eq('id', targetId)
-        : supabase.from('publications').insert(payload)
-
-    const primaryPayload = { ...basePayload, [kindColumn]: basePayload.category }
-    delete primaryPayload.category
-
-    let { error } = await run(primaryPayload)
-
-    if (error && isMissingCategoryError(error)) {
-      const altCol = kindColumn === 'category' ? 'type' : 'category'
-      const retryPayload = { ...basePayload, [altCol]: basePayload.category }
-      delete retryPayload.category
-      const retry = await run(retryPayload)
-      if (!retry.error) {
-        setKindColumn(altCol)
-        error = null
-      } else {
-        error = retry.error
-      }
+  function buildPayload(raw) {
+    const kindValue = raw.category.trim() || 'Policy Brief'
+    const candidate = {
+      title: raw.title.trim(),
+      slug: toSlug(raw.slug || raw.title),
+      summary: raw.summary.trim(),
+      file_url: raw.file_url.trim() || null,
+      external_url: raw.external_url.trim() || null,
+      cover_image_url: raw.cover_image_url.trim() || null,
+      status: raw.status,
+      is_featured: raw.is_featured,
+      published_at:
+        raw.status === 'published'
+          ? raw.published_at
+            ? new Date(raw.published_at).toISOString()
+            : new Date().toISOString()
+          : raw.published_at
+            ? new Date(raw.published_at).toISOString()
+            : null,
+      category: kindValue,
+      pub_type: kindValue,
+      type: kindValue,
     }
 
-    return error
+    if (!availableCols) return candidate
+
+    const filtered = {}
+    for (const [key, val] of Object.entries(candidate)) {
+      if (availableCols.has(key)) {
+        filtered[key] = val
+      }
+    }
+    return filtered
+  }
+
+  async function saveWithSchemaRetry(payload, targetId = null) {
+    const working = { ...payload }
+    const removed = new Set()
+
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const query = targetId
+        ? supabase.from('publications').update(working).eq('id', targetId)
+        : supabase.from('publications').insert(working)
+
+      const { error } = await query
+      if (!error) return { error: null, usedPayload: working }
+
+      if (!isMissingColumnError(error)) {
+        return { error, usedPayload: working }
+      }
+
+      const missingCol = extractMissingColumnName(error)
+      if (missingCol && missingCol in working && !removed.has(missingCol)) {
+        removed.add(missingCol)
+        delete working[missingCol]
+        continue
+      }
+
+      const fallbackCol = KIND_CANDIDATES.find(
+        (col) => col in working && !removed.has(col)
+      )
+      if (fallbackCol) {
+        removed.add(fallbackCol)
+        delete working[fallbackCol]
+        continue
+      }
+
+      return { error, usedPayload: working }
+    }
+
+    return {
+      error: { message: 'Could not reconcile publications table columns.' },
+      usedPayload: working,
+    }
   }
 
   async function handleSubmit(e) {
@@ -226,36 +272,21 @@ function PublicationsAdmin() {
     setSaving(true)
     setFeedback(null)
 
-    const cleanSlug = toSlug(form.slug || form.title)
     const nextFileUrl = form.file_url.trim() || null
     const nextCoverUrl = form.cover_image_url.trim() || null
-    const publishedIso =
-      form.status === 'published'
-        ? form.published_at
-          ? new Date(form.published_at).toISOString()
-          : new Date().toISOString()
-        : form.published_at
-          ? new Date(form.published_at).toISOString()
-          : null
+    const payload = buildPayload(form)
 
-    const basePayload = {
-      title: form.title.trim(),
-      slug: cleanSlug,
-      category: form.category.trim() || 'Policy Brief',
-      summary: form.summary.trim(),
-      file_url: nextFileUrl,
-      external_url: form.external_url.trim() || null,
-      cover_image_url: nextCoverUrl,
-      status: form.status,
-      is_featured: form.is_featured,
-      published_at: publishedIso,
-    }
-
-    const error = await persistPayload(basePayload, editingId)
+    const { error, usedPayload } = await saveWithSchemaRetry(payload, editingId)
 
     if (error) {
       setFeedback({ type: 'error', message: error.message })
     } else {
+      setAvailableCols((prev) => {
+        const next = new Set(prev || [])
+        Object.keys(usedPayload).forEach((k) => next.add(k))
+        return next
+      })
+
       if (editingId) {
         const cleanupTargets = [
           originalUrls.file_url && originalUrls.file_url !== nextFileUrl
@@ -286,10 +317,14 @@ function PublicationsAdmin() {
     const nextStatus = pub.status === 'published' ? 'draft' : 'published'
     const payload = {
       status: nextStatus,
-      published_at:
-        nextStatus === 'published'
-          ? pub.published_at || new Date().toISOString()
-          : pub.published_at,
+      ...(availableCols?.has('published_at') || !availableCols
+        ? {
+            published_at:
+              nextStatus === 'published'
+                ? pub.published_at || new Date().toISOString()
+                : pub.published_at,
+          }
+        : {}),
     }
 
     const { error } = await supabase
