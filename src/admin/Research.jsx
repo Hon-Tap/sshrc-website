@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import {
+  MEDIA_BUCKETS,
+  removeMediaByUrl,
+  uploadMediaFile,
+} from '../services/mediaStorage'
 import { supabase } from '../services/supabase'
 
 const EMPTY_FORM = {
@@ -46,10 +51,12 @@ function ResearchAdmin() {
   const [items, setItems] = useState([])
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
+  const [originalCoverUrl, setOriginalCoverUrl] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [feedback, setFeedback] = useState(null)
 
   async function loadResearch() {
@@ -86,8 +93,39 @@ function ResearchAdmin() {
     if (name === 'slug') setSlugTouched(true)
   }
 
+  async function handleFileUpload(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploading(true)
+    setFeedback(null)
+
+    try {
+      const { publicUrl } = await uploadMediaFile({
+        moduleKey: 'research_items',
+        file,
+        folder: 'covers',
+      })
+
+      setForm((prev) => ({ ...prev, cover_image_url: publicUrl }))
+      setFeedback({
+        type: 'success',
+        message: `Uploaded to ${MEDIA_BUCKETS.research_items}. Save or update to persist.`,
+      })
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'Could not upload research image.',
+      })
+    } finally {
+      setUploading(false)
+      e.target.value = ''
+    }
+  }
+
   function startCreate() {
     setEditingId(null)
+    setOriginalCoverUrl('')
     setSlugTouched(false)
     setForm(EMPTY_FORM)
     setFeedback(null)
@@ -95,6 +133,7 @@ function ResearchAdmin() {
 
   function startEdit(item) {
     setEditingId(item.id)
+    setOriginalCoverUrl(item.cover_image_url || '')
     setSlugTouched(true)
     setForm({
       title: item.title || '',
@@ -117,6 +156,7 @@ function ResearchAdmin() {
     setFeedback(null)
 
     const cleanSlug = toSlug(form.slug || form.title)
+    const nextCoverUrl = form.cover_image_url.trim() || null
     const publishedIso =
       form.status === 'published'
         ? form.published_at
@@ -132,7 +172,7 @@ function ResearchAdmin() {
       programme: form.programme.trim() || 'Governance & Peace',
       summary: form.summary.trim(),
       methodology: form.methodology.trim() || null,
-      cover_image_url: form.cover_image_url.trim() || null,
+      cover_image_url: nextCoverUrl,
       status: form.status,
       is_featured: form.is_featured,
       published_at: publishedIso,
@@ -147,6 +187,18 @@ function ResearchAdmin() {
     if (error) {
       setFeedback({ type: 'error', message: error.message })
     } else {
+      if (
+        editingId &&
+        originalCoverUrl &&
+        originalCoverUrl !== nextCoverUrl
+      ) {
+        try {
+          await removeMediaByUrl(originalCoverUrl, 'research_items')
+        } catch {
+          // Ignore storage cleanup errors so the DB save remains authoritative
+        }
+      }
+
       setFeedback({
         type: 'success',
         message: editingId ? 'Research item updated.' : 'Research item saved.',
@@ -192,6 +244,13 @@ function ResearchAdmin() {
     if (error) {
       setFeedback({ type: 'error', message: error.message })
     } else {
+      if (item.cover_image_url) {
+        try {
+          await removeMediaByUrl(item.cover_image_url, 'research_items')
+        } catch {
+          // Ignore storage cleanup errors
+        }
+      }
       if (editingId === item.id) startCreate()
       setFeedback({ type: 'success', message: 'Research item deleted.' })
       await loadResearch()
@@ -218,7 +277,7 @@ function ResearchAdmin() {
       <header className="flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-[#073858]">
-            research_items
+            research_items · {MEDIA_BUCKETS.research_items}
           </p>
           <h1 className="mt-1 font-editorial text-3xl font-bold text-[#073858]">
             Research Programmes &amp; Items
@@ -338,18 +397,55 @@ function ResearchAdmin() {
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-bold text-[#073858]">
-            Cover image URL
-          </label>
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <label className="block text-xs font-bold text-[#073858]">
+                Cover image
+              </label>
+              <p className="font-mono text-[11px] text-slate-500">
+                Bucket: {MEDIA_BUCKETS.research_items} (or paste a public URL below)
+              </p>
+            </div>
+            <label className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-[#07558B]/30 bg-white px-4 py-2 text-xs font-bold text-[#07558B] transition hover:bg-[#F4F8FB]">
+              {uploading ? 'Uploading…' : 'Upload from device'}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                disabled={uploading}
+                onChange={handleFileUpload}
+                className="sr-only"
+              />
+            </label>
+          </div>
+
           <input
             name="cover_image_url"
-            type="url"
+            type="text"
             value={form.cover_image_url}
             onChange={handleFieldChange}
-            placeholder="https://... or /images/lenses/..."
+            placeholder="https://...supabase.co/storage/v1/object/public/research-media/..."
             className={inputClass}
           />
+
+          {form.cover_image_url && (
+            <div className="flex items-center gap-3 pt-1">
+              <img
+                src={form.cover_image_url}
+                alt="Cover preview"
+                className="h-16 w-28 rounded-lg border border-slate-200 object-cover"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setForm((prev) => ({ ...prev, cover_image_url: '' }))
+                }
+                className="text-xs font-semibold text-red-700 hover:underline"
+              >
+                Remove image
+              </button>
+            </div>
+          )}
         </div>
 
         <div>
@@ -395,7 +491,7 @@ function ResearchAdmin() {
 
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || uploading}
             className="rounded-xl bg-[#073858] px-6 py-2.5 text-sm font-bold text-white transition hover:bg-[#07558B] disabled:opacity-60"
           >
             {saving
@@ -436,30 +532,39 @@ function ResearchAdmin() {
                 key={item.id}
                 className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between"
               >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-[#073858]">
-                      {item.title}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                        item.status === 'published'
-                          ? 'bg-[#16804A]/15 text-[#16804A]'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {item.status}
-                    </span>
-                    {item.is_featured && (
-                      <span className="rounded-full bg-[#E5A323]/20 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#8A5A00]">
-                        Featured
+                <div className="flex min-w-0 items-center gap-3">
+                  {item.cover_image_url && (
+                    <img
+                      src={item.cover_image_url}
+                      alt=""
+                      className="h-11 w-16 shrink-0 rounded-lg border border-slate-200 object-cover"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-[#073858]">
+                        {item.title}
                       </span>
-                    )}
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                          item.status === 'published'
+                            ? 'bg-[#16804A]/15 text-[#16804A]'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                      {item.is_featured && (
+                        <span className="rounded-full bg-[#E5A323]/20 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#8A5A00]">
+                          Featured
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                      {item.programme || 'Programme'} ·{' '}
+                      {formatDisplayDate(item.published_at || item.created_at)}
+                    </p>
                   </div>
-                  <p className="mt-0.5 font-mono text-[11px] text-slate-500">
-                    {item.programme || 'Programme'} ·{' '}
-                    {formatDisplayDate(item.published_at || item.created_at)}
-                  </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">

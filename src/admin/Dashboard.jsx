@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { MEDIA_BUCKETS } from '../services/mediaStorage'
 import { supabase } from '../services/supabase'
 
 const CONTENT_MODULES = [
@@ -10,6 +11,7 @@ const CONTENT_MODULES = [
     to: '/admin/news',
     accent: '#16804A',
     description: 'Dispatches, announcements, and field notes.',
+    hasStatus: true,
   },
   {
     key: 'publications',
@@ -17,6 +19,7 @@ const CONTENT_MODULES = [
     to: '/admin/publications',
     accent: '#07558B',
     description: 'Reports, policy briefs, working papers, and links.',
+    hasStatus: true,
   },
   {
     key: 'research_items',
@@ -24,6 +27,7 @@ const CONTENT_MODULES = [
     to: '/admin/research',
     accent: '#073858',
     description: 'Programmes, themes, and featured evidence entries.',
+    hasStatus: true,
   },
   {
     key: 'observatory_datasets',
@@ -31,6 +35,7 @@ const CONTENT_MODULES = [
     to: '/admin/interventions',
     accent: '#E5A323',
     description: 'Observatory datasets, toolkits, and coverage records.',
+    hasStatus: false,
   },
   {
     key: 'flood_hotspots',
@@ -38,6 +43,7 @@ const CONTENT_MODULES = [
     to: '/admin/flood-hotspots',
     accent: '#07558B',
     description: 'Interactive map markers, severity levels, and notes.',
+    hasStatus: false,
   },
 ]
 
@@ -54,6 +60,7 @@ function formatDate(value) {
 
 function Dashboard() {
   const [counts, setCounts] = useState({})
+  const [publishedCounts, setPublishedCounts] = useState({})
   const [recentNews, setRecentNews] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -66,25 +73,48 @@ function Dashboard() {
       setError('')
 
       try {
-        const countResults = await Promise.all(
+        const results = await Promise.all(
           CONTENT_MODULES.map(async (mod) => {
-            const { count, error: tableError } = await supabase
+            const totalReq = supabase
               .from(mod.key)
               .select('*', { count: 'exact', head: true })
 
-            return [mod.key, tableError ? null : count ?? 0]
+            const pubReq = mod.hasStatus
+              ? supabase
+                  .from(mod.key)
+                  .select('*', { count: 'exact', head: true })
+                  .eq('status', 'published')
+              : Promise.resolve({ count: null, error: null })
+
+            const [totalRes, pubRes] = await Promise.all([totalReq, pubReq])
+
+            return {
+              key: mod.key,
+              total: totalRes.error ? null : (totalRes.count ?? 0),
+              published: pubRes.error ? null : pubRes.count,
+              err: totalRes.error?.message,
+            }
           })
         )
 
         const { data: newsRows, error: newsError } = await supabase
           .from('news_articles')
-          .select('id, title, slug, status, published_at, created_at')
+          .select('id, title, slug, category, status, published_at, created_at')
           .order('created_at', { ascending: false })
           .limit(5)
 
         if (!active) return
 
-        setCounts(Object.fromEntries(countResults))
+        setCounts(Object.fromEntries(results.map((r) => [r.key, r.total])))
+        setPublishedCounts(
+          Object.fromEntries(results.map((r) => [r.key, r.published]))
+        )
+
+        const failedTables = results.filter((r) => r.err).map((r) => r.key)
+        if (failedTables.length > 0) {
+          setError(`Some tables could not be queried: ${failedTables.join(', ')}.`)
+        }
+
         if (!newsError && Array.isArray(newsRows)) {
           setRecentNews(newsRows)
         }
@@ -114,7 +144,7 @@ function Dashboard() {
             Dashboard
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Publish and review records across SSHRC&apos;s Supabase tables.
+            Publish and review records across SSHRC&apos;s Supabase tables and media buckets.
           </p>
         </div>
 
@@ -143,10 +173,12 @@ function Dashboard() {
         </div>
       )}
 
-      {/* Module summary cards */}
       <section aria-label="Content counts" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {CONTENT_MODULES.map((mod) => {
-          const value = counts[mod.key]
+          const total = counts[mod.key]
+          const pub = publishedCounts[mod.key]
+          const bucket = MEDIA_BUCKETS[mod.key]
+
           return (
             <Link
               key={mod.key}
@@ -159,7 +191,7 @@ function Dashboard() {
                   {mod.key}
                 </span>
                 <span className="font-mono text-2xl font-bold text-[#073858]">
-                  {loading ? '—' : value === null ? 'N/A' : value}
+                  {loading ? '—' : total === null ? 'N/A' : total}
                 </span>
               </div>
               <h2 className="mt-2 font-editorial text-xl font-bold text-[#073858] group-hover:text-[#07558B]">
@@ -168,12 +200,17 @@ function Dashboard() {
               <p className="mt-1 text-xs leading-5 text-slate-600">
                 {mod.description}
               </p>
+              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 font-mono text-[10px] text-slate-500">
+                <span>bucket: {bucket}</span>
+                {mod.hasStatus && !loading && pub !== null && (
+                  <span className="text-[#16804A]">{pub} published</span>
+                )}
+              </div>
             </Link>
           )
         })}
       </section>
 
-      {/* Recent news activity */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6">
         <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
@@ -216,7 +253,7 @@ function Dashboard() {
                 <div>
                   <p className="font-semibold text-[#073858]">{row.title}</p>
                   <p className="font-mono text-[11px] text-slate-500">
-                    {row.category || 'General'} · {formatDate(row.published_at || row.created_at)}
+                    {row.category || 'Dispatch'} · {formatDate(row.published_at || row.created_at)}
                   </p>
                 </div>
                 <span

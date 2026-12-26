@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import {
+  MEDIA_BUCKETS,
+  removeMediaByUrl,
+  uploadMediaFile,
+} from '../services/mediaStorage'
 import { supabase } from '../services/supabase'
 
 const EMPTY_FORM = {
@@ -13,6 +18,7 @@ const EMPTY_FORM = {
   grid_x: '52',
   grid_y: '42',
   geojson_text: '',
+  geojson_file_url: '',
   summary: '',
   source_note: 'Published via SSHRC Dashboard',
   status: 'draft',
@@ -45,10 +51,12 @@ function FloodHotspotsAdmin() {
   const [rows, setRows] = useState([])
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
+  const [originalGeojsonUrl, setOriginalGeojsonUrl] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [feedback, setFeedback] = useState(null)
 
   async function loadHotspots() {
@@ -56,7 +64,7 @@ function FloodHotspotsAdmin() {
     const { data, error } = await supabase
       .from('flood_hotspots')
       .select(
-        'id, slug, name, state, severity, latitude, longitude, grid_x, grid_y, geojson, summary, source_note, status, sort_order, updated_at'
+        'id, slug, name, state, severity, latitude, longitude, grid_x, grid_y, geojson, geojson_file_url, summary, source_note, status, sort_order, updated_at'
       )
       .order('sort_order', { ascending: true })
       .order('updated_at', { ascending: false })
@@ -85,8 +93,46 @@ function FloodHotspotsAdmin() {
     if (name === 'slug') setSlugTouched(true)
   }
 
+  async function handleGeojsonUpload(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploading(true)
+    setFeedback(null)
+
+    try {
+      const rawText = await file.text()
+      JSON.parse(rawText)
+
+      const { publicUrl } = await uploadMediaFile({
+        moduleKey: 'flood_hotspots',
+        file,
+        folder: 'hotspots',
+      })
+
+      setForm((prev) => ({
+        ...prev,
+        geojson_text: JSON.stringify(JSON.parse(rawText), null, 2),
+        geojson_file_url: publicUrl,
+      }))
+      setFeedback({
+        type: 'success',
+        message: `Uploaded GeoJSON to ${MEDIA_BUCKETS.flood_hotspots}. Save or update to persist.`,
+      })
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'Could not parse or upload GeoJSON file.',
+      })
+    } finally {
+      setUploading(false)
+      e.target.value = ''
+    }
+  }
+
   function startCreate() {
     setEditingId(null)
+    setOriginalGeojsonUrl('')
     setSlugTouched(false)
     setForm(EMPTY_FORM)
     setFeedback(null)
@@ -94,6 +140,7 @@ function FloodHotspotsAdmin() {
 
   function startEdit(row) {
     setEditingId(row.id)
+    setOriginalGeojsonUrl(row.geojson_file_url || '')
     setSlugTouched(true)
     setForm({
       name: row.name || '',
@@ -105,6 +152,7 @@ function FloodHotspotsAdmin() {
       grid_x: row.grid_x ?? '',
       grid_y: row.grid_y ?? '',
       geojson_text: row.geojson ? JSON.stringify(row.geojson, null, 2) : '',
+      geojson_file_url: row.geojson_file_url || '',
       summary: row.summary || '',
       source_note: row.source_note || 'Published via SSHRC Dashboard',
       status: row.status || 'draft',
@@ -151,6 +199,7 @@ function FloodHotspotsAdmin() {
     const sortOrder = Number.isNaN(Number(form.sort_order))
       ? 0
       : Number(form.sort_order)
+    const nextGeojsonUrl = form.geojson_file_url.trim() || null
 
     const payload = {
       name: form.name.trim(),
@@ -162,6 +211,7 @@ function FloodHotspotsAdmin() {
       grid_x: Number.isNaN(gridX) ? null : gridX,
       grid_y: Number.isNaN(gridY) ? null : gridY,
       geojson: parsedGeojson,
+      geojson_file_url: nextGeojsonUrl,
       summary: form.summary.trim(),
       source_note: form.source_note.trim() || 'Published via SSHRC Dashboard',
       status: form.status,
@@ -178,6 +228,18 @@ function FloodHotspotsAdmin() {
     if (error) {
       setFeedback({ type: 'error', message: error.message })
     } else {
+      if (
+        editingId &&
+        originalGeojsonUrl &&
+        originalGeojsonUrl !== nextGeojsonUrl
+      ) {
+        try {
+          await removeMediaByUrl(originalGeojsonUrl, 'flood_hotspots')
+        } catch {
+          // Ignore storage cleanup errors so the DB save remains authoritative
+        }
+      }
+
       setFeedback({
         type: 'success',
         message: editingId ? 'Hotspot updated.' : 'Hotspot saved.',
@@ -215,6 +277,13 @@ function FloodHotspotsAdmin() {
     if (error) {
       setFeedback({ type: 'error', message: error.message })
     } else {
+      if (row.geojson_file_url) {
+        try {
+          await removeMediaByUrl(row.geojson_file_url, 'flood_hotspots')
+        } catch {
+          // Ignore storage cleanup errors
+        }
+      }
       if (editingId === row.id) startCreate()
       setFeedback({ type: 'success', message: 'Hotspot deleted.' })
       await loadHotspots()
@@ -241,7 +310,7 @@ function FloodHotspotsAdmin() {
       <header className="flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-[#07558B]">
-            flood_hotspots
+            flood_hotspots · {MEDIA_BUCKETS.flood_hotspots}
           </p>
           <h1 className="mt-1 font-editorial text-3xl font-bold text-[#073858]">
             Flood Hotspots &amp; Coordinates
@@ -476,10 +545,22 @@ function FloodHotspotsAdmin() {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#073858]">
-              GeoJSON (optional Polygon / MultiPolygon JSON)
-            </label>
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-bold text-[#073858]">
+                GeoJSON (Polygon / MultiPolygon)
+              </label>
+              <label className="inline-flex cursor-pointer items-center rounded-lg border border-[#07558B]/30 bg-white px-3 py-1.5 text-[11px] font-bold text-[#07558B] hover:bg-[#F4F8FB]">
+                {uploading ? 'Uploading…' : 'Upload .geojson'}
+                <input
+                  type="file"
+                  accept=".geojson,.json,application/geo+json,application/json"
+                  disabled={uploading}
+                  onChange={handleGeojsonUpload}
+                  className="sr-only"
+                />
+              </label>
+            </div>
             <textarea
               name="geojson_text"
               rows={3}
@@ -494,7 +575,7 @@ function FloodHotspotsAdmin() {
         <div className="flex justify-end pt-2">
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || uploading}
             className="rounded-xl bg-[#073858] px-6 py-2.5 text-sm font-bold text-white transition hover:bg-[#07558B] disabled:opacity-60"
           >
             {saving

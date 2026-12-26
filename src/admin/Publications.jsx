@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import {
+  MEDIA_BUCKETS,
+  removeMediaByUrl,
+  uploadMediaFile,
+} from '../services/mediaStorage'
 import { supabase } from '../services/supabase'
 
 const EMPTY_FORM = {
@@ -47,10 +52,15 @@ function PublicationsAdmin() {
   const [items, setItems] = useState([])
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
+  const [originalUrls, setOriginalUrls] = useState({
+    file_url: '',
+    cover_image_url: '',
+  })
   const [slugTouched, setSlugTouched] = useState(false)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploadingField, setUploadingField] = useState('')
   const [feedback, setFeedback] = useState(null)
 
   async function loadPublications() {
@@ -58,7 +68,7 @@ function PublicationsAdmin() {
     const { data, error } = await supabase
       .from('publications')
       .select(
-        'id, title, slug, summary, file_url, external_url, cover_image_url, status, is_featured, published_at, created_at'
+        'id, title, slug, category, summary, file_url, external_url, cover_image_url, status, is_featured, published_at, created_at'
       )
       .order('created_at', { ascending: false })
 
@@ -87,8 +97,39 @@ function PublicationsAdmin() {
     if (name === 'slug') setSlugTouched(true)
   }
 
+  async function handleFileUpload(e, field, folder) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploadingField(field)
+    setFeedback(null)
+
+    try {
+      const { publicUrl } = await uploadMediaFile({
+        moduleKey: 'publications',
+        file,
+        folder,
+      })
+
+      setForm((prev) => ({ ...prev, [field]: publicUrl }))
+      setFeedback({
+        type: 'success',
+        message: `Uploaded ${folder === 'documents' ? 'file' : 'cover'} to ${MEDIA_BUCKETS.publications}. Save or update to persist.`,
+      })
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'Could not upload publication media.',
+      })
+    } finally {
+      setUploadingField('')
+      e.target.value = ''
+    }
+  }
+
   function startCreate() {
     setEditingId(null)
+    setOriginalUrls({ file_url: '', cover_image_url: '' })
     setSlugTouched(false)
     setForm(EMPTY_FORM)
     setFeedback(null)
@@ -96,6 +137,10 @@ function PublicationsAdmin() {
 
   function startEdit(pub) {
     setEditingId(pub.id)
+    setOriginalUrls({
+      file_url: pub.file_url || '',
+      cover_image_url: pub.cover_image_url || '',
+    })
     setSlugTouched(true)
     setForm({
       title: pub.title || '',
@@ -119,6 +164,8 @@ function PublicationsAdmin() {
     setFeedback(null)
 
     const cleanSlug = toSlug(form.slug || form.title)
+    const nextFileUrl = form.file_url.trim() || null
+    const nextCoverUrl = form.cover_image_url.trim() || null
     const publishedIso =
       form.status === 'published'
         ? form.published_at
@@ -133,9 +180,9 @@ function PublicationsAdmin() {
       slug: cleanSlug,
       category: form.category.trim() || 'Policy Brief',
       summary: form.summary.trim(),
-      file_url: form.file_url.trim() || null,
+      file_url: nextFileUrl,
       external_url: form.external_url.trim() || null,
-      cover_image_url: form.cover_image_url.trim() || null,
+      cover_image_url: nextCoverUrl,
       status: form.status,
       is_featured: form.is_featured,
       published_at: publishedIso,
@@ -150,6 +197,22 @@ function PublicationsAdmin() {
     if (error) {
       setFeedback({ type: 'error', message: error.message })
     } else {
+      if (editingId) {
+        const cleanupTargets = [
+          originalUrls.file_url && originalUrls.file_url !== nextFileUrl
+            ? originalUrls.file_url
+            : null,
+          originalUrls.cover_image_url &&
+          originalUrls.cover_image_url !== nextCoverUrl
+            ? originalUrls.cover_image_url
+            : null,
+        ].filter(Boolean)
+
+        await Promise.allSettled(
+          cleanupTargets.map((url) => removeMediaByUrl(url, 'publications'))
+        )
+      }
+
       setFeedback({
         type: 'success',
         message: editingId ? 'Publication updated.' : 'Publication saved.',
@@ -192,6 +255,10 @@ function PublicationsAdmin() {
     if (error) {
       setFeedback({ type: 'error', message: error.message })
     } else {
+      const cleanupTargets = [pub.file_url, pub.cover_image_url].filter(Boolean)
+      await Promise.allSettled(
+        cleanupTargets.map((url) => removeMediaByUrl(url, 'publications'))
+      )
       if (editingId === pub.id) startCreate()
       setFeedback({ type: 'success', message: 'Publication deleted.' })
       await loadPublications()
@@ -218,7 +285,7 @@ function PublicationsAdmin() {
       <header className="flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-[#07558B]">
-            publications
+            publications · {MEDIA_BUCKETS.publications}
           </p>
           <h1 className="mt-1 font-editorial text-3xl font-bold text-[#073858]">
             Publications
@@ -338,48 +405,94 @@ function PublicationsAdmin() {
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
-          <div>
-            <label className="block text-xs font-bold text-[#073858]">
-              PDF / File URL
-            </label>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-bold text-[#073858]">
+                PDF / File
+              </label>
+              <label className="inline-flex cursor-pointer items-center rounded-lg border border-[#07558B]/30 bg-white px-3 py-1.5 text-[11px] font-bold text-[#07558B] hover:bg-[#F4F8FB]">
+                {uploadingField === 'file_url' ? 'Uploading…' : 'Upload PDF'}
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  disabled={Boolean(uploadingField)}
+                  onChange={(e) => handleFileUpload(e, 'file_url', 'documents')}
+                  className="sr-only"
+                />
+              </label>
+            </div>
             <input
               name="file_url"
-              type="url"
+              type="text"
               value={form.file_url}
               onChange={handleFieldChange}
-              placeholder="https://..."
+              placeholder="https://...supabase.co/storage/v1/object/public/publications-media/..."
               className={inputClass}
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#073858]">
-              External / DOI URL
-            </label>
-            <input
-              name="external_url"
-              type="url"
-              value={form.external_url}
-              onChange={handleFieldChange}
-              placeholder="https://..."
-              className={inputClass}
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-[#073858]">
-              Cover image URL
-            </label>
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-bold text-[#073858]">
+                Cover image
+              </label>
+              <label className="inline-flex cursor-pointer items-center rounded-lg border border-[#07558B]/30 bg-white px-3 py-1.5 text-[11px] font-bold text-[#07558B] hover:bg-[#F4F8FB]">
+                {uploadingField === 'cover_image_url'
+                  ? 'Uploading…'
+                  : 'Upload image'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  disabled={Boolean(uploadingField)}
+                  onChange={(e) =>
+                    handleFileUpload(e, 'cover_image_url', 'covers')
+                  }
+                  className="sr-only"
+                />
+              </label>
+            </div>
             <input
               name="cover_image_url"
-              type="url"
+              type="text"
               value={form.cover_image_url}
               onChange={handleFieldChange}
-              placeholder="https://..."
+              placeholder="https://...supabase.co/storage/v1/object/public/publications-media/..."
               className={inputClass}
             />
+            {form.cover_image_url && (
+              <div className="flex items-center gap-3 pt-1">
+                <img
+                  src={form.cover_image_url}
+                  alt="Cover preview"
+                  className="h-12 w-20 rounded-lg border border-slate-200 object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({ ...prev, cover_image_url: '' }))
+                  }
+                  className="text-xs font-semibold text-red-700 hover:underline"
+                >
+                  Remove image
+                </button>
+              </div>
+            )}
           </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-[#073858]">
+            External / DOI URL
+          </label>
+          <input
+            name="external_url"
+            type="url"
+            value={form.external_url}
+            onChange={handleFieldChange}
+            placeholder="https://..."
+            className={inputClass}
+          />
         </div>
 
         <div>
@@ -411,7 +524,7 @@ function PublicationsAdmin() {
 
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || Boolean(uploadingField)}
             className="rounded-xl bg-[#073858] px-6 py-2.5 text-sm font-bold text-white transition hover:bg-[#07558B] disabled:opacity-60"
           >
             {saving
@@ -452,30 +565,39 @@ function PublicationsAdmin() {
                 key={pub.id}
                 className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between"
               >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-[#073858]">
-                      {pub.title}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                        pub.status === 'published'
-                          ? 'bg-[#16804A]/15 text-[#16804A]'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {pub.status}
-                    </span>
-                    {pub.is_featured && (
-                      <span className="rounded-full bg-[#E5A323]/20 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#8A5A00]">
-                        Featured
+                <div className="flex min-w-0 items-center gap-3">
+                  {pub.cover_image_url && (
+                    <img
+                      src={pub.cover_image_url}
+                      alt=""
+                      className="h-11 w-16 shrink-0 rounded-lg border border-slate-200 object-cover"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-[#073858]">
+                        {pub.title}
                       </span>
-                    )}
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                          pub.status === 'published'
+                            ? 'bg-[#16804A]/15 text-[#16804A]'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {pub.status}
+                      </span>
+                      {pub.is_featured && (
+                        <span className="rounded-full bg-[#E5A323]/20 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#8A5A00]">
+                          Featured
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                      {pub.category || 'Publication'} ·{' '}
+                      {formatDisplayDate(pub.published_at || pub.created_at)}
+                    </p>
                   </div>
-                  <p className="mt-0.5 font-mono text-[11px] text-slate-500">
-                    {pub.category || 'Publication'} ·{' '}
-                    {formatDisplayDate(pub.published_at || pub.created_at)}
-                  </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">

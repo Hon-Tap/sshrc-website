@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import {
+  MEDIA_BUCKETS,
+  removeMediaByUrl,
+  uploadMediaFile,
+} from '../services/mediaStorage'
 import { supabase } from '../services/supabase'
 
 const EMPTY_FORM = {
@@ -50,11 +55,13 @@ function InterventionsAdmin() {
   const [items, setItems] = useState([])
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
+  const [originalFileUrl, setOriginalFileUrl] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
   const [themeSlugTouched, setThemeSlugTouched] = useState(false)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [feedback, setFeedback] = useState(null)
 
   async function loadDatasets() {
@@ -95,8 +102,39 @@ function InterventionsAdmin() {
     if (name === 'theme_slug') setThemeSlugTouched(true)
   }
 
+  async function handleFileUpload(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploading(true)
+    setFeedback(null)
+
+    try {
+      const { publicUrl } = await uploadMediaFile({
+        moduleKey: 'observatory_datasets',
+        file,
+        folder: 'datasets',
+      })
+
+      setForm((prev) => ({ ...prev, file_url: publicUrl }))
+      setFeedback({
+        type: 'success',
+        message: `Uploaded to ${MEDIA_BUCKETS.observatory_datasets}. Save or update to persist.`,
+      })
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'Could not upload dataset file.',
+      })
+    } finally {
+      setUploading(false)
+      e.target.value = ''
+    }
+  }
+
   function startCreate() {
     setEditingId(null)
+    setOriginalFileUrl('')
     setSlugTouched(false)
     setThemeSlugTouched(false)
     setForm(EMPTY_FORM)
@@ -105,6 +143,7 @@ function InterventionsAdmin() {
 
   function startEdit(row) {
     setEditingId(row.id)
+    setOriginalFileUrl(row.file_url || '')
     setSlugTouched(true)
     setThemeSlugTouched(true)
     setForm({
@@ -133,6 +172,7 @@ function InterventionsAdmin() {
 
     const cleanSlug = toSlug(form.slug || form.title)
     const cleanThemeSlug = toSlug(form.theme_slug || form.theme)
+    const nextFileUrl = form.file_url.trim() || null
     const publishedIso =
       form.status === 'published'
         ? form.published_at
@@ -151,7 +191,7 @@ function InterventionsAdmin() {
       format: form.format.trim() || null,
       coverage: form.coverage.trim() || null,
       summary: form.summary.trim(),
-      file_url: form.file_url.trim() || null,
+      file_url: nextFileUrl,
       external_url: form.external_url.trim() || null,
       status: form.status,
       is_featured: form.is_featured,
@@ -170,6 +210,14 @@ function InterventionsAdmin() {
     if (error) {
       setFeedback({ type: 'error', message: error.message })
     } else {
+      if (editingId && originalFileUrl && originalFileUrl !== nextFileUrl) {
+        try {
+          await removeMediaByUrl(originalFileUrl, 'observatory_datasets')
+        } catch {
+          // Ignore storage cleanup errors so the DB save remains authoritative
+        }
+      }
+
       setFeedback({
         type: 'success',
         message: editingId ? 'Dataset updated.' : 'Dataset saved.',
@@ -215,6 +263,13 @@ function InterventionsAdmin() {
     if (error) {
       setFeedback({ type: 'error', message: error.message })
     } else {
+      if (row.file_url) {
+        try {
+          await removeMediaByUrl(row.file_url, 'observatory_datasets')
+        } catch {
+          // Ignore storage cleanup errors
+        }
+      }
       if (editingId === row.id) startCreate()
       setFeedback({ type: 'success', message: 'Dataset deleted.' })
       await loadDatasets()
@@ -241,7 +296,7 @@ function InterventionsAdmin() {
       <header className="flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-[#E5A323]">
-            observatory_datasets
+            observatory_datasets · {MEDIA_BUCKETS.observatory_datasets}
           </p>
           <h1 className="mt-1 font-editorial text-3xl font-bold text-[#073858]">
             Interventions &amp; Observatory Data
@@ -420,18 +475,49 @@ function InterventionsAdmin() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="block text-xs font-bold text-[#073858]">
-              File / Download URL
-            </label>
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-bold text-[#073858]">
+                Dataset / Field file
+              </label>
+              <label className="inline-flex cursor-pointer items-center rounded-lg border border-[#07558B]/30 bg-white px-3 py-1.5 text-[11px] font-bold text-[#07558B] hover:bg-[#F4F8FB]">
+                {uploading ? 'Uploading…' : 'Upload file'}
+                <input
+                  type="file"
+                  accept=".csv,.json,.geojson,.pdf,.xlsx,.zip,image/jpeg,image/png,image/webp"
+                  disabled={uploading}
+                  onChange={handleFileUpload}
+                  className="sr-only"
+                />
+              </label>
+            </div>
             <input
               name="file_url"
-              type="url"
+              type="text"
               value={form.file_url}
               onChange={handleFieldChange}
-              placeholder="https://..."
+              placeholder="https://...supabase.co/storage/v1/object/public/interventions-media/..."
               className={inputClass}
             />
+            {form.file_url && (
+              <div className="flex items-center justify-between pt-1 text-xs">
+                <a
+                  href={form.file_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#07558B] hover:underline"
+                >
+                  Preview uploaded file ↗
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, file_url: '' }))}
+                  className="font-semibold text-red-700 hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
           </div>
 
           <div>
@@ -478,7 +564,7 @@ function InterventionsAdmin() {
 
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || uploading}
             className="rounded-xl bg-[#073858] px-6 py-2.5 text-sm font-bold text-white transition hover:bg-[#07558B] disabled:opacity-60"
           >
             {saving

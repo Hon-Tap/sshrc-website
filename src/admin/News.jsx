@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { MEDIA_BUCKETS, removeMediaByUrl, uploadMediaFile } from '../services/mediaStorage'
 import { supabase } from '../services/supabase'
 
 const EMPTY_FORM = {
@@ -46,10 +47,12 @@ function NewsAdmin() {
   const [articles, setArticles] = useState([])
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
+  const [originalCoverUrl, setOriginalCoverUrl] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [feedback, setFeedback] = useState(null)
 
   async function loadArticles() {
@@ -57,7 +60,7 @@ function NewsAdmin() {
     const { data, error } = await supabase
       .from('news_articles')
       .select(
-        'id, title, slug, excerpt, content, cover_image_url, status, is_featured, published_at, created_at'
+        'id, title, slug, category, excerpt, content, cover_image_url, status, is_featured, published_at, created_at'
       )
       .order('created_at', { ascending: false })
 
@@ -86,8 +89,39 @@ function NewsAdmin() {
     if (name === 'slug') setSlugTouched(true)
   }
 
+  async function handleFileUpload(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploading(true)
+    setFeedback(null)
+
+    try {
+      const { publicUrl } = await uploadMediaFile({
+        moduleKey: 'news_articles',
+        file,
+        folder: 'covers',
+      })
+
+      setForm((prev) => ({ ...prev, cover_image_url: publicUrl }))
+      setFeedback({
+        type: 'success',
+        message: `Uploaded to ${MEDIA_BUCKETS.news_articles}. Save or update the dispatch to persist.`,
+      })
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'Could not upload cover image.',
+      })
+    } finally {
+      setUploading(false)
+      e.target.value = ''
+    }
+  }
+
   function startCreate() {
     setEditingId(null)
+    setOriginalCoverUrl('')
     setSlugTouched(false)
     setForm(EMPTY_FORM)
     setFeedback(null)
@@ -95,6 +129,7 @@ function NewsAdmin() {
 
   function startEdit(article) {
     setEditingId(article.id)
+    setOriginalCoverUrl(article.cover_image_url || '')
     setSlugTouched(true)
     setForm({
       title: article.title || '',
@@ -117,6 +152,7 @@ function NewsAdmin() {
     setFeedback(null)
 
     const cleanSlug = toSlug(form.slug || form.title)
+    const nextCoverUrl = form.cover_image_url.trim() || null
     const publishedIso =
       form.status === 'published'
         ? form.published_at
@@ -132,7 +168,7 @@ function NewsAdmin() {
       category: form.category.trim() || 'Dispatch',
       excerpt: form.excerpt.trim(),
       content: form.content.trim(),
-      cover_image_url: form.cover_image_url.trim() || null,
+      cover_image_url: nextCoverUrl,
       status: form.status,
       is_featured: form.is_featured,
       published_at: publishedIso,
@@ -147,6 +183,18 @@ function NewsAdmin() {
     if (error) {
       setFeedback({ type: 'error', message: error.message })
     } else {
+      if (
+        editingId &&
+        originalCoverUrl &&
+        originalCoverUrl !== nextCoverUrl
+      ) {
+        try {
+          await removeMediaByUrl(originalCoverUrl, 'news_articles')
+        } catch {
+          // Ignore storage cleanup errors so the DB save remains authoritative
+        }
+      }
+
       setFeedback({
         type: 'success',
         message: editingId ? 'Dispatch updated.' : 'Dispatch saved.',
@@ -195,6 +243,13 @@ function NewsAdmin() {
     if (error) {
       setFeedback({ type: 'error', message: error.message })
     } else {
+      if (article.cover_image_url) {
+        try {
+          await removeMediaByUrl(article.cover_image_url, 'news_articles')
+        } catch {
+          // Ignore storage cleanup errors
+        }
+      }
       if (editingId === article.id) startCreate()
       setFeedback({ type: 'success', message: 'Dispatch deleted.' })
       await loadArticles()
@@ -221,7 +276,7 @@ function NewsAdmin() {
       <header className="flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-[#16804A]">
-            news_articles
+            news_articles · {MEDIA_BUCKETS.news_articles}
           </p>
           <h1 className="mt-1 font-editorial text-3xl font-bold text-[#073858]">
             News &amp; Insights
@@ -342,18 +397,55 @@ function NewsAdmin() {
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-bold text-[#073858]">
-            Cover image URL
-          </label>
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <label className="block text-xs font-bold text-[#073858]">
+                Cover image
+              </label>
+              <p className="font-mono text-[11px] text-slate-500">
+                Bucket: {MEDIA_BUCKETS.news_articles} (or paste a public URL below)
+              </p>
+            </div>
+            <label className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-[#07558B]/30 bg-white px-4 py-2 text-xs font-bold text-[#07558B] transition hover:bg-[#F4F8FB]">
+              {uploading ? 'Uploading…' : 'Upload from device'}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                disabled={uploading}
+                onChange={handleFileUpload}
+                className="sr-only"
+              />
+            </label>
+          </div>
+
           <input
             name="cover_image_url"
-            type="url"
+            type="text"
             value={form.cover_image_url}
             onChange={handleFieldChange}
-            placeholder="https://... or /images/hero/slide-1-field.jpg"
+            placeholder="https://...supabase.co/storage/v1/object/public/news-media/..."
             className={inputClass}
           />
+
+          {form.cover_image_url && (
+            <div className="flex items-center gap-3 pt-1">
+              <img
+                src={form.cover_image_url}
+                alt="Cover preview"
+                className="h-16 w-28 rounded-lg border border-slate-200 object-cover"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setForm((prev) => ({ ...prev, cover_image_url: '' }))
+                }
+                className="text-xs font-semibold text-red-700 hover:underline"
+              >
+                Remove image
+              </button>
+            </div>
+          )}
         </div>
 
         <div>
@@ -400,7 +492,7 @@ function NewsAdmin() {
 
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || uploading}
             className="rounded-xl bg-[#073858] px-6 py-2.5 text-sm font-bold text-white transition hover:bg-[#07558B] disabled:opacity-60"
           >
             {saving
@@ -442,30 +534,39 @@ function NewsAdmin() {
                 key={article.id}
                 className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between"
               >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-[#073858]">
-                      {article.title}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                        article.status === 'published'
-                          ? 'bg-[#16804A]/15 text-[#16804A]'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {article.status}
-                    </span>
-                    {article.is_featured && (
-                      <span className="rounded-full bg-[#E5A323]/20 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#8A5A00]">
-                        Featured
+                <div className="flex min-w-0 items-center gap-3">
+                  {article.cover_image_url && (
+                    <img
+                      src={article.cover_image_url}
+                      alt=""
+                      className="h-11 w-16 shrink-0 rounded-lg border border-slate-200 object-cover"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-[#073858]">
+                        {article.title}
                       </span>
-                    )}
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                          article.status === 'published'
+                            ? 'bg-[#16804A]/15 text-[#16804A]'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {article.status}
+                      </span>
+                      {article.is_featured && (
+                        <span className="rounded-full bg-[#E5A323]/20 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#8A5A00]">
+                          Featured
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                      {article.category || 'Dispatch'} · /news/{article.slug} ·{' '}
+                      {formatDisplayDate(article.published_at || article.created_at)}
+                    </p>
                   </div>
-                  <p className="mt-0.5 font-mono text-[11px] text-slate-500">
-                    {article.category || 'Dispatch'} · /news/{article.slug} ·{' '}
-                    {formatDisplayDate(article.published_at || article.created_at)}
-                  </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
