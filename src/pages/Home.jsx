@@ -16,6 +16,7 @@ import {
   getFeaturedResearch,
   getLatestNews,
 } from '../services/content'
+import { supabase } from '../services/supabase'
 
 // ======================================================
 // BRAND PALETTE (ALIGNED TO SSHRC LOGO)
@@ -225,6 +226,31 @@ function formatDate(value) {
   })
 }
 
+function sanitizeImageSrc(url) {
+  if (!url || typeof url !== 'string') return null
+  const trimmed = url.trim()
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')) {
+    return trimmed
+  }
+  return null
+}
+
+function SafeThumbnail({ src, alt, className = '' }) {
+  const [failed, setFailed] = useState(false)
+  const cleanSrc = sanitizeImageSrc(src)
+  if (!cleanSrc || failed) return null
+
+  return (
+    <img
+      src={cleanSrc}
+      alt={alt}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={`object-cover ${className}`}
+    />
+  )
+}
+
 function EditorialHeading({
   eyebrow,
   title,
@@ -300,6 +326,69 @@ function SkeletonRow({ count = 3 }) {
       ))}
     </div>
   )
+}
+
+async function fetchPublishedResearchFallback() {
+  const { data, error } = await supabase
+    .from('research_items')
+    .select(
+      'id, title, slug, programme, summary, cover_image_url, is_featured, published_at, created_at'
+    )
+    .eq('status', 'published')
+    .order('is_featured', { ascending: false })
+    .order('published_at', { ascending: false, nullsFirst: false })
+    .limit(3)
+
+  if (error) throw error
+  return (data ?? []).map((row) => ({
+    ...row,
+    category: row.programme || 'Research',
+  }))
+}
+
+async function fetchPublishedPublicationsFallback() {
+  const { data, error } = await supabase
+    .from('publications')
+    .select(
+      'id, title, slug, category, summary, cover_image_url, file_url, external_url, published_at, created_at'
+    )
+    .eq('status', 'published')
+    .order('is_featured', { ascending: false })
+    .order('published_at', { ascending: false, nullsFirst: false })
+    .limit(4)
+
+  if (error) throw error
+  return (data ?? []).map((row) => ({
+    ...row,
+    type: row.category || 'Report',
+  }))
+}
+
+async function fetchPublishedNewsFallback() {
+  const { data, error } = await supabase
+    .from('news_articles')
+    .select(
+      'id, title, slug, category, excerpt, cover_image_url, is_featured, published_at, created_at'
+    )
+    .eq('status', 'published')
+    .order('is_featured', { ascending: false })
+    .order('published_at', { ascending: false, nullsFirst: false })
+    .limit(4)
+
+  if (error) throw error
+  return data ?? []
+}
+
+async function fetchPublishedHotspots() {
+  const { data, error } = await supabase
+    .from('flood_hotspots')
+    .select('id, slug, name, state, severity, summary, updated_at')
+    .eq('status', 'published')
+    .order('sort_order', { ascending: true })
+    .limit(3)
+
+  if (error) throw error
+  return data ?? []
 }
 
 // ======================================================
@@ -436,7 +525,7 @@ function MotherHeroStage() {
 }
 
 // ======================================================
-// 02. OUR PURPOSE (POLISHED INSTITUTIONAL MANDATE)
+// 02. OUR PURPOSE
 // ======================================================
 
 function MandateSection() {
@@ -540,7 +629,7 @@ function MandateSection() {
 }
 
 // ======================================================
-// 03. THREE BIG THINGS WE STUDY (CORE RESEARCH TRACKS)
+// 03. THREE BIG THINGS WE STUDY + FEATURED RESEARCH
 // ======================================================
 
 function LensMedia({ pillar }) {
@@ -670,26 +759,33 @@ function ResearchHub({ items, loading, error }) {
             {items.map((item) => (
               <Link
                 key={item.id}
-                to={`/research/${item.slug}`}
-                className="group flex flex-col justify-between rounded-2xl border border-slate-300 bg-white p-6 transition-all hover:-translate-y-0.5 hover:border-[#07558B] hover:shadow-md"
+                to={item.slug ? `/research/${item.slug}` : '/research'}
+                className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-300 bg-white transition-all hover:-translate-y-0.5 hover:border-[#07558B] hover:shadow-md"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-[#16804A]">
-                    <span>{item.category}</span>
-                    {formatDate(item.published_at) && (
-                      <span className="font-medium text-slate-500">
-                        {formatDate(item.published_at)}
-                      </span>
-                    )}
+                  <SafeThumbnail
+                    src={item.cover_image_url}
+                    alt={item.title}
+                    className="h-40 w-full border-b border-slate-200"
+                  />
+                  <div className="p-6 pb-0">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-[#16804A]">
+                      <span>{item.category || item.programme || 'Research'}</span>
+                      {formatDate(item.published_at || item.created_at) && (
+                        <span className="font-medium text-slate-500">
+                          {formatDate(item.published_at || item.created_at)}
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="mt-3 font-editorial text-xl font-bold text-[#073858] group-hover:text-[#07558B]">
+                      {item.title}
+                    </h4>
+                    <p className="mt-2.5 line-clamp-3 text-sm leading-6 text-slate-700">
+                      {item.summary}
+                    </p>
                   </div>
-                  <h4 className="mt-3 font-editorial text-xl font-bold text-[#073858] group-hover:text-[#07558B]">
-                    {item.title}
-                  </h4>
-                  <p className="mt-2.5 line-clamp-3 text-sm leading-6 text-slate-700">
-                    {item.summary}
-                  </p>
                 </div>
-                <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#07558B]">
+                <span className="mt-5 inline-flex items-center gap-1.5 px-6 pb-6 text-sm font-bold text-[#07558B]">
                   Read project <span aria-hidden="true">→</span>
                 </span>
               </Link>
@@ -758,10 +854,10 @@ function InterventionsStrip() {
 }
 
 // ======================================================
-// 05. OBSERVATORY & CAPACITY BUILDING GATEWAYS
+// 05. OBSERVATORY & CAPACITY BUILDING GATEWAYS + HOTSPOTS
 // ======================================================
 
-function InstitutionalGateways() {
+function InstitutionalGateways({ hotspots }) {
   return (
     <section className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
       <div className="grid gap-6 md:grid-cols-2">
@@ -788,6 +884,46 @@ function InstitutionalGateways() {
           </RuledPaperSurface>
         ))}
       </div>
+
+      {hotspots.length > 0 && (
+        <div className="mt-8 rounded-2xl border border-slate-200 bg-[#F7FAFC] p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#07558B]">
+                Active Corridors · Flood Hotspots
+              </p>
+              <h3 className="mt-1 font-editorial text-xl font-bold text-[#073858]">
+                Published Watch Locations
+              </h3>
+            </div>
+            <ArrowLink to="/observatory">Explore map</ArrowLink>
+          </div>
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            {hotspots.map((spot) => (
+              <Link
+                key={spot.id}
+                to="/observatory"
+                className="rounded-xl border border-slate-200 bg-white p-4 transition hover:border-[#07558B]"
+              >
+                <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase text-[#16804A]">
+                  <span>{spot.state}</span>
+                  <span className="rounded-full bg-[#07558B]/10 px-2 py-0.5 text-[#07558B]">
+                    {spot.severity}
+                  </span>
+                </div>
+                <p className="mt-2 font-editorial text-lg font-bold text-[#073858]">
+                  {spot.name}
+                </p>
+                {spot.summary && (
+                  <p className="mt-1 line-clamp-2 text-xs text-slate-600">
+                    {spot.summary}
+                  </p>
+                )}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   )
 }
@@ -800,7 +936,8 @@ function CompactEvidenceAndDispatches({
   publications,
   news,
   loading,
-  error,
+  pubError,
+  newsError,
 }) {
   return (
     <section className="border-t border-slate-200 bg-[#FAFBFD]">
@@ -810,7 +947,7 @@ function CompactEvidenceAndDispatches({
           <div className="mb-6 flex items-end justify-between gap-4 border-b border-slate-300 pb-4">
             <div>
               <p className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#16804A]">
-                Reports & Guides
+                Reports &amp; Guides
               </p>
               <h3 className="mt-1 font-editorial text-2xl font-bold text-[#073858]">
                 Recent Publications
@@ -828,7 +965,7 @@ function CompactEvidenceAndDispatches({
                 />
               ))}
             </div>
-          ) : error ? (
+          ) : pubError ? (
             <SoftNotice
               message="Publications could not be loaded right now."
               actionLabel="Open library"
@@ -845,27 +982,39 @@ function CompactEvidenceAndDispatches({
               {publications.map((pub) => (
                 <Link
                   key={pub.id}
-                  to={`/publications/${pub.slug}`}
-                  className="group block rounded-xl border border-slate-300 bg-white p-5 transition-all hover:border-[#07558B] hover:shadow-sm"
+                  to={pub.slug ? `/publications/${pub.slug}` : '/publications'}
+                  className="group flex gap-4 rounded-xl border border-slate-300 bg-white p-5 transition-all hover:border-[#07558B] hover:shadow-sm"
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#07558B]">
-                    <span>{pub.type || 'Report'}</span>
-                    {formatDate(pub.published_at) && (
-                      <span className="font-medium text-slate-500">
-                        {formatDate(pub.published_at)}
-                      </span>
+                  <SafeThumbnail
+                    src={pub.cover_image_url}
+                    alt={pub.title}
+                    className="h-20 w-24 shrink-0 rounded-lg border border-slate-200"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#07558B]">
+                      <span>{pub.type || pub.category || 'Report'}</span>
+                      {formatDate(pub.published_at || pub.created_at) && (
+                        <span className="font-medium text-slate-500">
+                          {formatDate(pub.published_at || pub.created_at)}
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="mt-1.5 font-editorial text-lg font-bold text-[#073858] group-hover:text-[#07558B]">
+                      {pub.title}
+                    </h4>
+                    {pub.summary && (
+                      <p className="mt-1 line-clamp-2 text-sm text-slate-600">
+                        {pub.summary}
+                      </p>
                     )}
                   </div>
-                  <h4 className="mt-1.5 font-editorial text-lg font-bold text-[#073858] group-hover:text-[#07558B]">
-                    {pub.title}
-                  </h4>
                 </Link>
               ))}
             </div>
           )}
         </div>
 
-        {/* News */}
+        {/* Latest News */}
         <div className="lg:col-span-6">
           <div className="mb-6 flex items-end justify-between gap-4 border-b border-slate-300 pb-4">
             <div>
@@ -888,7 +1037,7 @@ function CompactEvidenceAndDispatches({
                 />
               ))}
             </div>
-          ) : error ? (
+          ) : newsError ? (
             <SoftNotice
               message="News updates could not be loaded right now."
               actionLabel="All news"
@@ -896,29 +1045,45 @@ function CompactEvidenceAndDispatches({
             />
           ) : news.length === 0 ? (
             <SoftNotice
-              message="No news posts yet. Check back soon."
+              message="No published dispatches yet. Check back soon."
               actionLabel="All news"
               actionTo="/news"
             />
           ) : (
             <div className="space-y-4">
-              {news.map((post) => (
+              {news.map((article) => (
                 <Link
-                  key={post.id}
-                  to={`/news/${post.slug}`}
-                  className="group block rounded-xl border border-slate-300 bg-white p-5 transition-all hover:border-[#16804A] hover:shadow-sm"
+                  key={article.id}
+                  to={article.slug ? `/news/${article.slug}` : '/news'}
+                  className="group flex gap-4 rounded-xl border border-slate-300 bg-white p-5 transition-all hover:border-[#16804A] hover:shadow-sm"
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#16804A]">
-                    <span>{post.category || 'Update'}</span>
-                    {formatDate(post.published_at) && (
-                      <span className="font-medium text-slate-500">
-                        {formatDate(post.published_at)}
-                      </span>
+                  <SafeThumbnail
+                    src={article.cover_image_url}
+                    alt={article.title}
+                    className="h-20 w-24 shrink-0 rounded-lg border border-slate-200"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#16804A]">
+                      <span>{article.category || 'Dispatch'}</span>
+                      {formatDate(
+                        article.published_at || article.created_at
+                      ) && (
+                        <span className="font-medium text-slate-500">
+                          {formatDate(
+                            article.published_at || article.created_at
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="mt-1.5 font-editorial text-lg font-bold text-[#073858] group-hover:text-[#07558B]">
+                      {article.title}
+                    </h4>
+                    {article.excerpt && (
+                      <p className="mt-1 line-clamp-2 text-sm text-slate-600">
+                        {article.excerpt}
+                      </p>
                     )}
                   </div>
-                  <h4 className="mt-1.5 font-editorial text-lg font-bold text-[#073858] group-hover:text-[#16804A]">
-                    {post.title}
-                  </h4>
                 </Link>
               ))}
             </div>
@@ -930,38 +1095,104 @@ function CompactEvidenceAndDispatches({
 }
 
 // ======================================================
-// HOME PAGE ENTRY
+// HOME PAGE ROOT
 // ======================================================
 
-export default function Home() {
+function Home() {
   const [research, setResearch] = useState([])
   const [publications, setPublications] = useState([])
   const [news, setNews] = useState([])
+  const [hotspots, setHotspots] = useState([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
+  const [errors, setErrors] = useState({
+    research: false,
+    publications: false,
+    news: false,
+  })
 
   useEffect(() => {
     let active = true
 
-    async function loadContent() {
-      try {
-        const [researchRes, pubRes, newsRes] = await Promise.all([
-          getFeaturedResearch(),
-          getFeaturedPublications(),
-          getLatestNews(),
+    async function loadHomeData() {
+      setLoading(true)
+
+      const [resResult, pubResult, newsResult, spotResult] =
+        await Promise.allSettled([
+          typeof getFeaturedResearch === 'function'
+            ? getFeaturedResearch(3)
+            : fetchPublishedResearchFallback(),
+          typeof getFeaturedPublications === 'function'
+            ? getFeaturedPublications(4)
+            : fetchPublishedPublicationsFallback(),
+          typeof getLatestNews === 'function'
+            ? getLatestNews(4)
+            : fetchPublishedNewsFallback(),
+          fetchPublishedHotspots(),
         ])
-        if (!active) return
-        setResearch(Array.isArray(researchRes) ? researchRes : [])
-        setPublications(Array.isArray(pubRes) ? pubRes : [])
-        setNews(Array.isArray(newsRes) ? newsRes : [])
-      } catch {
-        if (active) setError(true)
-      } finally {
-        if (active) setLoading(false)
+
+      if (!active) return
+
+      let researchRows =
+        resResult.status === 'fulfilled' && Array.isArray(resResult.value)
+          ? resResult.value
+          : []
+      let researchErr = resResult.status === 'rejected'
+      if (researchErr || researchRows.length === 0) {
+        try {
+          researchRows = await fetchPublishedResearchFallback()
+          researchErr = false
+        } catch {
+          // keep error flag
+        }
       }
+
+      let pubRows =
+        pubResult.status === 'fulfilled' && Array.isArray(pubResult.value)
+          ? pubResult.value
+          : []
+      let pubErr = pubResult.status === 'rejected'
+      if (pubErr || pubRows.length === 0) {
+        try {
+          pubRows = await fetchPublishedPublicationsFallback()
+          pubErr = false
+        } catch {
+          // keep error flag
+        }
+      }
+
+      let newsRows =
+        newsResult.status === 'fulfilled' && Array.isArray(newsResult.value)
+          ? newsResult.value
+          : []
+      let newsErr = newsResult.status === 'rejected'
+      if (newsErr || newsRows.length === 0) {
+        try {
+          newsRows = await fetchPublishedNewsFallback()
+          newsErr = false
+        } catch {
+          // keep error flag
+        }
+      }
+
+      if (!active) return
+
+      setResearch(researchRows.slice(0, 3))
+      setPublications(pubRows.slice(0, 4))
+      setNews(newsRows.slice(0, 4))
+      setHotspots(
+        spotResult.status === 'fulfilled' && Array.isArray(spotResult.value)
+          ? spotResult.value
+          : []
+      )
+      setErrors({
+        research: researchErr,
+        publications: pubErr,
+        news: newsErr,
+      })
+      setLoading(false)
     }
 
-    loadContent()
+    loadHomeData()
     return () => {
       active = false
     }
@@ -969,22 +1200,27 @@ export default function Home() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-white text-[#073858]">
+      <div className="bg-white text-[#073858]">
         <ReadingProgressRule />
-        <main>
-          <MotherHeroStage />
-          <MandateSection />
-          <ResearchHub items={research} loading={loading} error={error} />
-          <InterventionsStrip />
-          <InstitutionalGateways />
-          <CompactEvidenceAndDispatches
-            publications={publications}
-            news={news}
-            loading={loading}
-            error={error}
-          />
-        </main>
+        <MotherHeroStage />
+        <MandateSection />
+        <ResearchHub
+          items={research}
+          loading={loading}
+          error={errors.research}
+        />
+        <InterventionsStrip />
+        <InstitutionalGateways hotspots={hotspots} />
+        <CompactEvidenceAndDispatches
+          publications={publications}
+          news={news}
+          loading={loading}
+          pubError={errors.publications}
+          newsError={errors.news}
+        />
       </div>
     </MotionConfig>
   )
 }
+
+export default Home
