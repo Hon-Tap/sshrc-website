@@ -48,8 +48,25 @@ function formatDisplayDate(value) {
   })
 }
 
+function isMissingCategoryError(error) {
+  const msg = (error?.message || '').toLowerCase()
+  return (
+    msg.includes('category') &&
+    (msg.includes('does not exist') || msg.includes('schema cache'))
+  )
+}
+
+function normalizeRow(row, kindColumn = 'category') {
+  return {
+    ...row,
+    category: row.category ?? row.type ?? row.pub_type ?? 'Policy Brief',
+    _kindColumn: kindColumn,
+  }
+}
+
 function PublicationsAdmin() {
   const [items, setItems] = useState([])
+  const [kindColumn, setKindColumn] = useState('category')
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
   const [originalUrls, setOriginalUrls] = useState({
@@ -65,17 +82,36 @@ function PublicationsAdmin() {
 
   async function loadPublications() {
     setLoading(true)
-    const { data, error } = await supabase
+
+    const baseCols =
+      'id, title, slug, summary, file_url, external_url, cover_image_url, status, is_featured, published_at, created_at'
+
+    let { data, error } = await supabase
       .from('publications')
-      .select(
-        'id, title, slug, category, summary, file_url, external_url, cover_image_url, status, is_featured, published_at, created_at'
-      )
+      .select(`${baseCols}, category`)
       .order('created_at', { ascending: false })
 
+    let resolvedCol = 'category'
+
+    if (error && isMissingCategoryError(error)) {
+      const fallback = await supabase
+        .from('publications')
+        .select(`${baseCols}, type`)
+        .order('created_at', { ascending: false })
+      data = fallback.data
+      error = fallback.error
+      resolvedCol = 'type'
+    }
+
     if (error) {
-      setFeedback({ type: 'error', message: error.message })
+      setFeedback({
+        type: 'error',
+        message: `${error.message} — run the SQL migration to add public.publications.category if needed.`,
+      })
+      setItems([])
     } else {
-      setItems(data ?? [])
+      setKindColumn(resolvedCol)
+      setItems((data ?? []).map((row) => normalizeRow(row, resolvedCol)))
     }
     setLoading(false)
   }
@@ -114,7 +150,7 @@ function PublicationsAdmin() {
       setForm((prev) => ({ ...prev, [field]: publicUrl }))
       setFeedback({
         type: 'success',
-        message: `Uploaded ${folder === 'documents' ? 'file' : 'cover'} to ${MEDIA_BUCKETS.publications}. Save or update to persist.`,
+        message: `Uploaded ${folder === 'documents' ? 'PDF' : 'cover'} to ${MEDIA_BUCKETS.publications}. Save or update to persist.`,
       })
     } catch (err) {
       setFeedback({
@@ -145,7 +181,7 @@ function PublicationsAdmin() {
     setForm({
       title: pub.title || '',
       slug: pub.slug || '',
-      category: pub.category || 'Policy Brief',
+      category: pub.category || pub.type || 'Policy Brief',
       summary: pub.summary || '',
       file_url: pub.file_url || '',
       external_url: pub.external_url || '',
@@ -156,6 +192,33 @@ function PublicationsAdmin() {
     })
     setFeedback(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  async function persistPayload(basePayload, targetId = null) {
+    const run = (payload) =>
+      targetId
+        ? supabase.from('publications').update(payload).eq('id', targetId)
+        : supabase.from('publications').insert(payload)
+
+    const primaryPayload = { ...basePayload, [kindColumn]: basePayload.category }
+    delete primaryPayload.category
+
+    let { error } = await run(primaryPayload)
+
+    if (error && isMissingCategoryError(error)) {
+      const altCol = kindColumn === 'category' ? 'type' : 'category'
+      const retryPayload = { ...basePayload, [altCol]: basePayload.category }
+      delete retryPayload.category
+      const retry = await run(retryPayload)
+      if (!retry.error) {
+        setKindColumn(altCol)
+        error = null
+      } else {
+        error = retry.error
+      }
+    }
+
+    return error
   }
 
   async function handleSubmit(e) {
@@ -175,7 +238,7 @@ function PublicationsAdmin() {
           ? new Date(form.published_at).toISOString()
           : null
 
-    const payload = {
+    const basePayload = {
       title: form.title.trim(),
       slug: cleanSlug,
       category: form.category.trim() || 'Policy Brief',
@@ -188,11 +251,7 @@ function PublicationsAdmin() {
       published_at: publishedIso,
     }
 
-    const query = editingId
-      ? supabase.from('publications').update(payload).eq('id', editingId)
-      : supabase.from('publications').insert(payload)
-
-    const { error } = await query
+    const error = await persistPayload(basePayload, editingId)
 
     if (error) {
       setFeedback({ type: 'error', message: error.message })
@@ -430,6 +489,27 @@ function PublicationsAdmin() {
               placeholder="https://...supabase.co/storage/v1/object/public/publications-media/..."
               className={inputClass}
             />
+            {form.file_url && (
+              <div className="flex items-center justify-between pt-1 text-xs">
+                <a
+                  href={form.file_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#07558B] hover:underline"
+                >
+                  Preview uploaded PDF ↗
+                </a>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({ ...prev, file_url: '' }))
+                  }
+                  className="font-semibold text-red-700 hover:underline"
+                >
+                  Remove PDF
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
@@ -590,6 +670,11 @@ function PublicationsAdmin() {
                       {pub.is_featured && (
                         <span className="rounded-full bg-[#E5A323]/20 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#8A5A00]">
                           Featured
+                        </span>
+                      )}
+                      {pub.file_url && (
+                        <span className="rounded-full bg-[#07558B]/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#07558B]">
+                          PDF
                         </span>
                       )}
                     </div>
