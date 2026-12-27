@@ -28,6 +28,7 @@ const REFERENCE_FLOOD_ZONES = [
   {
     id: 'rubkona-bentiu',
     name: 'Rubkona & Bentiu Corridor',
+    county: 'Rubkona County',
     state: 'Unity State',
     severity: 'Critical Watch',
     lat: 9.2333,
@@ -41,6 +42,7 @@ const REFERENCE_FLOOD_ZONES = [
   {
     id: 'fangak-ayod',
     name: 'Fangak & Ayod Wetlands',
+    county: 'Fangak County',
     state: 'Jonglei State',
     severity: 'High Exposure',
     lat: 9.0667,
@@ -54,6 +56,7 @@ const REFERENCE_FLOOD_ZONES = [
   {
     id: 'bor-twic',
     name: 'Bor South & Twic East',
+    county: 'Bor South County',
     state: 'Jonglei State',
     severity: 'Elevated',
     lat: 6.2059,
@@ -137,25 +140,123 @@ function formatCoords(lat, lng) {
   return `${Math.abs(lat).toFixed(4)}° ${latDir}, ${Math.abs(lng).toFixed(4)}° ${lngDir}`
 }
 
+function extractCounty(row, fallbackCounty = '') {
+  const direct =
+    row.county ||
+    row.county_name ||
+    row.admin2 ||
+    row.admin2_name ||
+    row.district ||
+    row.locality
+  if (direct && String(direct).trim()) return String(direct).trim()
+
+  const coverage = String(
+    row.geographic_coverage || row.coverage || row.location || ''
+  ).trim()
+  if (coverage) {
+    const countyMatch = coverage.match(/([A-Za-z\s'-]+\s+County)/i)
+    if (countyMatch?.[1]) return countyMatch[1].trim()
+  }
+
+  const label = String(row.name || row.title || '').trim()
+  if (label) {
+    const match = label.match(
+      /\b(Rubkona|Fangak|Ayod|Bor South|Twic East|Leer|Mayendit|Panyijiar|Koch|Pariang|Uror|Akobo|Nyirol|Duk)\b/i
+    )
+    if (match?.[1]) return `${match[1].trim()} County`
+  }
+
+  return fallbackCounty || ''
+}
+
+function projectToGrid(lat, lng, fallbackX, fallbackY) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return { gridX: fallbackX, gridY: fallbackY }
+  }
+  // Approximate bounding box for South Sudan (lng 23.5..36.0, lat 3.4..12.3)
+  const x = ((lng - 23.5) / (36.0 - 23.5)) * 74 + 14
+  const y = 92 - ((lat - 3.4) / (12.3 - 3.4)) * 80
+  return {
+    gridX: Math.max(12, Math.min(88, Number(x.toFixed(1)))),
+    gridY: Math.max(14, Math.min(90, Number(y.toFixed(1)))),
+  }
+}
+
 function normalizeZones(rows) {
   if (!Array.isArray(rows) || rows.length === 0) return REFERENCE_FLOOD_ZONES
   return rows.map((row, idx) => {
     const lat = Number(row.latitude ?? row.lat)
     const lng = Number(row.longitude ?? row.lng)
     const fallback = REFERENCE_FLOOD_ZONES[idx % REFERENCE_FLOOD_ZONES.length]
+    const hasCoords = Number.isFinite(lat) && Number.isFinite(lng)
+    const projected =
+      Number.isFinite(Number(row.grid_x)) && Number.isFinite(Number(row.grid_y))
+        ? { gridX: Number(row.grid_x), gridY: Number(row.grid_y) }
+        : hasCoords
+          ? projectToGrid(lat, lng, fallback.gridX, fallback.gridY)
+          : { gridX: fallback.gridX, gridY: fallback.gridY }
+
+    const county = extractCounty(row, fallback.county)
+    const state =
+      row.state ||
+      row.state_name ||
+      row.region ||
+      row.admin1 ||
+      row.geographic_coverage ||
+      row.coverage ||
+      'South Sudan'
+
     return {
       id: row.id || row.slug || `zone-${idx}`,
       name: row.name || row.title || fallback.name,
-      state: row.state || row.region || 'South Sudan',
+      county,
+      state,
       severity: row.severity || row.status || 'Watch',
-      lat: Number.isFinite(lat) ? lat : fallback.lat,
-      lng: Number.isFinite(lng) ? lng : fallback.lng,
-      gridX: Number.isFinite(Number(row.grid_x)) ? Number(row.grid_x) : fallback.gridX,
-      gridY: Number.isFinite(Number(row.grid_y)) ? Number(row.grid_y) : fallback.gridY,
+      lat: hasCoords ? lat : fallback.lat,
+      lng: hasCoords ? lng : fallback.lng,
+      gridX: projected.gridX,
+      gridY: projected.gridY,
       summary: row.summary || row.description || fallback.summary,
-      sourceNote: row.source_note || 'Published via SSHRC Dashboard',
+      sourceNote:
+        row.source_note ||
+        row.source ||
+        row.external_url ||
+        'Published via SSHRC Dashboard',
     }
   })
+}
+
+function normalizeDataset(row) {
+  const coverage =
+    row.geographic_coverage || row.coverage || row.state || row.region || ''
+  const county = extractCounty(row, '')
+  return {
+    ...row,
+    coverage,
+    county,
+    resource_type: row.resource_type || row.type || row.format || 'Evidence Record',
+  }
+}
+
+async function queryPublishedTable(
+  table,
+  orderCandidates = ['published_at', 'created_at']
+) {
+  for (const col of orderCandidates) {
+    const res = await supabase
+      .from(table)
+      .select('*')
+      .eq('status', 'published')
+      .order(col, { ascending: false, nullsFirst: false })
+    if (!res.error) return res.data || []
+  }
+
+  const fallback = await supabase
+    .from(table)
+    .select('*')
+    .eq('status', 'published')
+  if (fallback.error) throw fallback.error
+  return fallback.data || []
 }
 
 // ======================================================
@@ -230,6 +331,10 @@ function DatasetCard({ entry }) {
   const dateLabel = formatDate(
     entry.published_at || entry.updated_at || entry.created_at
   )
+  const regionLabel = [entry.county, entry.coverage]
+    .filter(Boolean)
+    .filter((v, i, arr) => arr.indexOf(v) === i)
+    .join(' · ')
 
   return (
     <article className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-[#07558B]/40 hover:shadow-sm">
@@ -244,6 +349,12 @@ function DatasetCard({ entry }) {
         <h3 className="mt-2 font-editorial text-lg font-bold text-[#073858]">
           {entry.title}
         </h3>
+
+        {regionLabel && (
+          <p className="mt-1 font-mono text-[11px] font-semibold text-[#16804A]">
+            {regionLabel}
+          </p>
+        )}
 
         {(entry.summary || entry.description) && (
           <p className="mt-1.5 line-clamp-3 text-xs leading-6 text-slate-600">
@@ -270,9 +381,9 @@ function DatasetCard({ entry }) {
             View in catalogue →
           </Link>
         )}
-        {entry.coverage && (
+        {entry.format && (
           <span className="font-mono text-[10px] text-slate-400">
-            {entry.coverage}
+            {entry.format}
           </span>
         )}
       </div>
@@ -301,10 +412,18 @@ function FloodSpatialSection({ zones, isLive }) {
   const [selectedZoneId, setSelectedZoneId] = useState(zones[0]?.id)
   const [copied, setCopied] = useState(false)
 
-  const activeZone =
-    zones.find((z) => z.id === selectedZoneId) || zones[0]
+  useEffect(() => {
+    if (!zones.some((z) => z.id === selectedZoneId) && zones[0]) {
+      setSelectedZoneId(zones[0].id)
+    }
+  }, [zones, selectedZoneId])
 
+  const activeZone = zones.find((z) => z.id === selectedZoneId) || zones[0]
   const coordText = formatCoords(activeZone?.lat, activeZone?.lng)
+  const activeRegion = [activeZone?.county, activeZone?.state]
+    .filter(Boolean)
+    .filter((v, i, arr) => arr.indexOf(v) === i)
+    .join(' · ')
 
   const handleCopyCoords = async () => {
     if (!activeZone) return
@@ -357,7 +476,7 @@ function FloodSpatialSection({ zones, isLive }) {
               {activeZone?.severity || 'Watch'}
             </span>
             <span className="font-mono text-[11px] text-slate-300">
-              {activeZone?.state}
+              {activeRegion}
             </span>
           </div>
 
@@ -430,6 +549,11 @@ function FloodSpatialSection({ zones, isLive }) {
             <div className="mt-3 space-y-2.5">
               {zones.map((zone) => {
                 const active = zone.id === activeZone?.id
+                const zoneRegion = [zone.county, zone.state]
+                  .filter(Boolean)
+                  .filter((v, i, arr) => arr.indexOf(v) === i)
+                  .join(' · ')
+
                 return (
                   <button
                     key={zone.id}
@@ -450,7 +574,7 @@ function FloodSpatialSection({ zones, isLive }) {
                       </span>
                     </div>
                     <p className="mt-1 font-mono text-[11px] text-[#07558B]">
-                      {formatCoords(zone.lat, zone.lng)} · {zone.state}
+                      {formatCoords(zone.lat, zone.lng)} · {zoneRegion}
                     </p>
                   </button>
                 )
@@ -521,27 +645,18 @@ function Observatory() {
         const datasetsPromise =
           typeof contentService.getObservatoryDatasets === 'function'
             ? contentService.getObservatoryDatasets()
-            : supabase
-                .from('observatory_datasets')
-                .select('*')
-                .eq('status', 'published')
-                .order('published_at', { ascending: false })
-                .then(({ data, error: err }) => {
-                  if (err) throw err
-                  return data || []
-                })
+            : queryPublishedTable('observatory_datasets', [
+                'published_at',
+                'created_at',
+              ])
 
         const zonesPromise =
           typeof contentService.getFloodHotspots === 'function'
             ? contentService.getFloodHotspots()
-            : supabase
-                .from('flood_hotspots')
-                .select('*')
-                .eq('status', 'published')
-                .then(({ data, error: err }) => {
-                  if (err) throw err
-                  return data || []
-                })
+            : queryPublishedTable('flood_hotspots', [
+                'sort_order',
+                'created_at',
+              ])
 
         const [themesRes, datasetsRes, zonesRes] = await Promise.allSettled([
           themesPromise,
@@ -557,7 +672,7 @@ function Observatory() {
             : []
         const loadedDatasets =
           datasetsRes.status === 'fulfilled' && Array.isArray(datasetsRes.value)
-            ? datasetsRes.value
+            ? datasetsRes.value.map(normalizeDataset)
             : []
 
         setThemes(loadedThemes)
@@ -824,34 +939,32 @@ function Observatory() {
             {loading ? (
               <GridSkeleton count={3} />
             ) : visibleDatasets.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#07558B]">
-                  Library Standby
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+                <p className="font-editorial text-lg font-bold text-[#073858]">
+                  No published observatory records match this filter.
                 </p>
-                <h3 className="mt-2 font-editorial text-xl font-bold text-[#073858]">
-                  No published datasets or indicators connected yet.
-                </h3>
-                <p className="mx-auto mt-2 max-w-lg text-xs leading-6 text-slate-600">
-                  Verified datasets, metadata, and briefs published to{' '}
+                <p className="mt-1 text-xs text-slate-600">
+                  Publish records in{' '}
                   <code className="rounded bg-slate-100 px-1.5 py-0.5">
                     observatory_datasets
                   </code>{' '}
-                  will appear here automatically with zero fabricated metrics.
+                  from the dashboard.
                 </p>
               </div>
             ) : (
-              <StaggerContainer className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {visibleDatasets.map((entry) => (
-                  <StaggerItem key={entry.id || entry.slug || entry.title}>
-                    <DatasetCard entry={entry} />
-                  </StaggerItem>
+                  <DatasetCard
+                    key={entry.id || entry.slug || entry.title}
+                    entry={entry}
+                  />
                 ))}
-              </StaggerContainer>
+              </div>
             )}
           </div>
         </section>
 
-        {/* 04. Flood & Coordinate Spotlight */}
+        {/* 04. Spatial & Flood Watch */}
         <FloodSpatialSection zones={floodZones} isLive={isLiveZones} />
       </main>
     </MotionConfig>

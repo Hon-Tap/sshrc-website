@@ -1,11 +1,19 @@
 import { supabase } from './supabase'
 
 export const MEDIA_BUCKETS = {
+  news: 'news-media',
   news_articles: 'news-media',
   publications: 'publications-media',
+  research: 'research-media',
   research_items: 'research-media',
+  interventions: 'interventions-media',
   observatory_datasets: 'interventions-media',
   flood_hotspots: 'interventions-media',
+}
+
+function resolveBucket(moduleKey) {
+  if (!moduleKey) return null
+  return MEDIA_BUCKETS[moduleKey] || MEDIA_BUCKETS[String(moduleKey).toLowerCase()] || null
 }
 
 function sanitizeFileName(name = 'upload') {
@@ -15,13 +23,20 @@ function sanitizeFileName(name = 'upload') {
     .replace(/^-+|-+$/g, '')
 }
 
+function createUploadId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().slice(0, 8)
+  }
+  return Math.random().toString(36).slice(2, 10)
+}
+
 export async function uploadMediaFile({
   moduleKey,
   file,
   folder = 'covers',
   upsert = false,
 }) {
-  const bucket = MEDIA_BUCKETS[moduleKey]
+  const bucket = resolveBucket(moduleKey)
   if (!bucket) {
     throw new Error(`No storage bucket configured for module: ${moduleKey}`)
   }
@@ -29,8 +44,9 @@ export async function uploadMediaFile({
     throw new Error('Please choose a file to upload.')
   }
 
-  const safeName = sanitizeFileName(file.name)
-  const objectPath = `${folder}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}-${safeName}`
+  const safeName = sanitizeFileName(file.name) || 'upload'
+  const cleanFolder = String(folder || 'covers').replace(/^\/+|\/+$/g, '')
+  const objectPath = `${cleanFolder}/${Date.now()}-${createUploadId()}-${safeName}`
 
   const { error: uploadError } = await supabase.storage
     .from(bucket)
@@ -60,7 +76,7 @@ export function extractStoragePath(publicUrl, bucket) {
 }
 
 export async function removeMediaByUrl(publicUrl, moduleKey) {
-  const bucket = MEDIA_BUCKETS[moduleKey]
+  const bucket = resolveBucket(moduleKey)
   const path = extractStoragePath(publicUrl, bucket)
   if (!bucket || !path) return
 

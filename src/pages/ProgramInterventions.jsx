@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MotionConfig, motion, useScroll, useSpring } from 'motion/react'
 
 import Reveal from '../components/animations/Reveal'
 import StaggerContainer from '../components/animations/StaggerContainer'
 import StaggerItem from '../components/animations/StaggerItem'
+import * as contentService from '../services/content'
+import { supabase } from '../services/supabase'
 
 // ======================================================
 // PROGRAM INTERVENTIONS DATA (SSHRC 2027–2031 FRAMEWORK)
@@ -97,6 +99,131 @@ const APPROACH_STEPS = [
 ]
 
 // ======================================================
+// HELPERS & LIVE CMS NORMALIZATION
+// ======================================================
+
+function formatDate(value) {
+  if (!value) return null
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+function extractCounty(row) {
+  const direct =
+    row.county ||
+    row.county_name ||
+    row.admin2 ||
+    row.admin2_name ||
+    row.district ||
+    row.locality
+  if (direct && String(direct).trim()) return String(direct).trim()
+
+  const coverage = String(
+    row.geographic_coverage || row.coverage || row.location || ''
+  ).trim()
+  if (coverage) {
+    const countyMatch = coverage.match(/([A-Za-z\s'-]+\s+County)/i)
+    if (countyMatch?.[1]) return countyMatch[1].trim()
+  }
+
+  const label = String(row.title || row.name || '').trim()
+  if (label) {
+    const match = label.match(
+      /\b(Rubkona|Fangak|Ayod|Bor South|Twic East|Leer|Mayendit|Panyijiar|Koch|Pariang|Uror|Akobo|Nyirol|Duk)\b/i
+    )
+    if (match?.[1]) return `${match[1]} County`
+  }
+
+  return ''
+}
+
+function normalizeIntervention(row) {
+  const href =
+    row.file_url ||
+    row.dataset_url ||
+    row.external_url ||
+    row.source_url ||
+    ''
+
+  return {
+    id: row.id || row.slug || row.title,
+    slug: row.slug || '',
+    title: row.title || 'Untitled Intervention Record',
+    theme: row.theme || 'General Framework',
+    themeSlug: row.theme_slug || '',
+    resourceType: row.resource_type || row.type || 'Dataset',
+    format: row.format || '',
+    coverage: row.geographic_coverage || row.coverage || row.state || '',
+    county: extractCounty(row),
+    summary: row.summary || row.description || '',
+    featured: Boolean(row.is_featured ?? row.featured),
+    href,
+    publishedAt: row.published_at || row.created_at || null,
+  }
+}
+
+async function queryPublishedInterventions() {
+  if (typeof contentService.getObservatoryDatasets === 'function') {
+    const rows = await contentService.getObservatoryDatasets()
+    if (Array.isArray(rows)) return rows
+  }
+
+  for (const table of ['observatory_datasets', 'interventions']) {
+    for (const col of ['published_at', 'created_at']) {
+      const res = await supabase
+        .from(table)
+        .select('*')
+        .eq('status', 'published')
+        .order(col, { ascending: false, nullsFirst: false })
+      if (!res.error && Array.isArray(res.data)) return res.data
+    }
+
+    const fallback = await supabase
+      .from(table)
+      .select('*')
+      .eq('status', 'published')
+    if (!fallback.error && Array.isArray(fallback.data)) return fallback.data
+  }
+
+  return []
+}
+
+function matchesArea(record, area) {
+  const haystack = [
+    record.themeSlug,
+    record.theme,
+    record.title,
+    record.summary,
+    record.coverage,
+    record.county,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+
+  if (area.id === 'fsl') {
+    return /food|livelihood|agric|fsl|market|nutrition/.test(haystack)
+  }
+  if (area.id === 'peace') {
+    return /peace|cohesion|conflict|governance|authority/.test(haystack)
+  }
+  if (area.id === 'climate') {
+    return /flood|climate|watch|inundation|wetland|resilience|access/.test(
+      haystack
+    )
+  }
+  if (area.id === 'economy') {
+    return /econom|enterprise|trade|livelihood|observatory/.test(haystack)
+  }
+  return false
+}
+
+// ======================================================
 // SHARED ACCENTS
 // ======================================================
 
@@ -144,7 +271,7 @@ function ReadingProgressRule() {
 // SECTIONS
 // ======================================================
 
-function InterventionHero() {
+function InterventionHero({ liveCount }) {
   const [heroFailed, setHeroFailed] = useState(false)
 
   return (
@@ -202,16 +329,21 @@ function InterventionHero() {
               Explore themes <span aria-hidden="true">↓</span>
             </a>
             <Link
-              to="/research"
+              to="/observatory"
               className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-[#041D30]/70 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#041D30]"
             >
-              Research agenda
+              Open Observatory
             </Link>
           </div>
         </div>
 
-        <div className="border-t border-white/15 pt-3 font-mono text-[11px] !text-white/80">
-          Proposed thematic priorities · Pending formal operationalisation
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3 font-mono text-[11px] !text-white/80">
+          <span>Proposed thematic priorities · Pending formal operationalisation</span>
+          <span>
+            {liveCount > 0
+              ? `${liveCount} published record${liveCount === 1 ? '' : 's'} synced`
+              : 'Framework sync ready'}
+          </span>
         </div>
       </div>
     </section>
@@ -252,7 +384,7 @@ function InterventionIntroduction() {
   )
 }
 
-function InterventionCard({ area, isActive, onSelect }) {
+function InterventionCard({ area, isActive, recordCount, onSelect }) {
   const [imgFailed, setImgFailed] = useState(false)
 
   return (
@@ -325,7 +457,9 @@ function InterventionCard({ area, isActive, onSelect }) {
           </div>
 
           <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 font-mono text-[10px] font-bold uppercase tracking-wider text-[#07558B]">
-            <span>Founding scope</span>
+            <span>
+              {recordCount > 0 ? `${recordCount} live record(s)` : 'Founding scope'}
+            </span>
             <span className="group-hover:text-[#16804A]">
               {isActive ? 'Selected' : 'Focus →'}
             </span>
@@ -336,7 +470,7 @@ function InterventionCard({ area, isActive, onSelect }) {
   )
 }
 
-function InterventionAreas() {
+function InterventionAreas({ records, loading }) {
   const [selectedId, setSelectedId] = useState('all')
 
   const visibleAreas = useMemo(() => {
@@ -346,6 +480,11 @@ function InterventionAreas() {
 
   const activeArea =
     INTERVENTION_AREAS.find((a) => a.id === selectedId) || INTERVENTION_AREAS[0]
+
+  const matchingRecords = useMemo(() => {
+    if (selectedId === 'all') return records
+    return records.filter((rec) => matchesArea(rec, activeArea))
+  }, [records, selectedId, activeArea])
 
   return (
     <section
@@ -407,15 +546,19 @@ function InterventionAreas() {
             selectedId === 'all' ? 'xl:grid-cols-4' : 'max-w-md'
           }`}
         >
-          {visibleAreas.map((area) => (
-            <StaggerItem key={area.id}>
-              <InterventionCard
-                area={area}
-                isActive={selectedId === area.id}
-                onSelect={setSelectedId}
-              />
-            </StaggerItem>
-          ))}
+          {visibleAreas.map((area) => {
+            const count = records.filter((rec) => matchesArea(rec, area)).length
+            return (
+              <StaggerItem key={area.id}>
+                <InterventionCard
+                  area={area}
+                  isActive={selectedId === area.id}
+                  recordCount={count}
+                  onSelect={setSelectedId}
+                />
+              </StaggerItem>
+            )
+          })}
         </StaggerContainer>
 
         <div className="mt-6 flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 sm:flex-row sm:items-center">
@@ -424,7 +567,8 @@ function InterventionAreas() {
               {selectedId === 'all' ? 'Scope note:' : `${activeArea.title}:`}
             </strong>{' '}
             Proposed thematic priorities within SSHRC’s developing framework,
-            not confirmation of active field operations.
+            paired below with published datasets and intervention records from
+            the CMS.
           </p>
           {selectedId !== 'all' && (
             <button
@@ -434,6 +578,111 @@ function InterventionAreas() {
             >
               Show all 4 →
             </button>
+          )}
+        </div>
+
+        {/* Live Published Datasets & Interventions */}
+        <div className="mt-10">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#07558B]">
+                Published CMS Records
+              </p>
+              <h3 className="mt-0.5 font-editorial text-2xl font-bold text-[#073858]">
+                Active datasets &amp; field layers
+              </h3>
+            </div>
+            <Link
+              to="/observatory"
+              className="text-xs font-bold text-[#07558B] hover:text-[#16804A]"
+            >
+              Explore in Observatory →
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {[0, 1].map((n) => (
+                <div
+                  key={n}
+                  className="h-36 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
+                />
+              ))}
+            </div>
+          ) : matchingRecords.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-8 text-center text-sm text-slate-600">
+              No published intervention records match this filter yet.
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {matchingRecords.map((rec) => {
+                const dateLabel = formatDate(rec.publishedAt)
+                const regionLabel = [rec.county, rec.coverage]
+                  .filter(Boolean)
+                  .filter((v, i, arr) => arr.indexOf(v) === i)
+                  .join(' · ')
+
+                return (
+                  <article
+                    key={rec.id}
+                    id={rec.slug || undefined}
+                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.16em]">
+                        <span className="text-[#07558B]">
+                          {rec.theme} · {rec.resourceType}
+                        </span>
+                        {dateLabel && (
+                          <span className="text-slate-400">{dateLabel}</span>
+                        )}
+                      </div>
+
+                      <h4 className="mt-2 font-editorial text-lg font-bold text-[#073858]">
+                        {rec.title}
+                      </h4>
+
+                      {regionLabel && (
+                        <p className="mt-1 font-mono text-[11px] font-semibold text-[#16804A]">
+                          {regionLabel}
+                        </p>
+                      )}
+
+                      {rec.summary && (
+                        <p className="mt-2 text-xs leading-6 text-slate-600">
+                          {rec.summary}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
+                      {rec.href ? (
+                        <a
+                          href={rec.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-bold text-[#07558B] hover:text-[#16804A]"
+                        >
+                          Open dataset / file ↗
+                        </a>
+                      ) : (
+                        <Link
+                          to="/observatory"
+                          className="font-bold text-[#07558B] hover:text-[#16804A]"
+                        >
+                          View in Observatory →
+                        </Link>
+                      )}
+                      {rec.format && (
+                        <span className="font-mono text-[10px] text-slate-400">
+                          {rec.format}
+                        </span>
+                      )}
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
           )}
         </div>
       </div>
@@ -517,13 +766,38 @@ function CollaborationSection() {
 }
 
 function ProgramInterventions() {
+  const [records, setRecords] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+
+    async function loadRecords() {
+      setLoading(true)
+      try {
+        const rows = await queryPublishedInterventions()
+        if (!active) return
+        setRecords(rows.map(normalizeIntervention))
+      } catch {
+        if (active) setRecords([])
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadRecords()
+    return () => {
+      active = false
+    }
+  }, [])
+
   return (
     <MotionConfig reducedMotion="user">
       <main className="overflow-hidden bg-white text-[#073858]">
         <ReadingProgressRule />
-        <InterventionHero />
+        <InterventionHero liveCount={records.length} />
         <InterventionIntroduction />
-        <InterventionAreas />
+        <InterventionAreas records={records} loading={loading} />
         <InstitutionalApproach />
         <CollaborationSection />
       </main>

@@ -1,685 +1,326 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MotionConfig, motion, useScroll, useSpring } from 'motion/react'
-
-import Reveal from '../components/animations/Reveal'
-import StaggerContainer from '../components/animations/StaggerContainer'
-import StaggerItem from '../components/animations/StaggerItem'
-import * as contentService from '../services/content'
 import { supabase } from '../services/supabase'
 
-// ======================================================
-// STATIC INSTITUTIONAL CHROME (THEORY OF CHANGE & STANDARDS)
-// ======================================================
+function normalizeResearchItem(row) {
+  const programme =
+    row.programme ??
+    row.track ??
+    row.pillar ??
+    row.lens ??
+    row.category ??
+    row.theme ??
+    'Governance & Peace'
 
-const THEORY_CHAIN = [
-  { code: '01', title: 'Community realities', note: 'Local experiences & priorities.' },
-  { code: '02', title: 'Rigorous research', note: 'Credible, ethical inquiry.' },
-  { code: '03', title: 'Accessible evidence', note: 'Briefs, datasets & digests.' },
-  { code: '04', title: 'Policy dialogue', note: 'Decision-maker roundtables.' },
-  { code: '05', title: 'Adaptation', note: 'Programmes & policy shifts.' },
-  { code: '06', title: 'Learning', note: 'Published lessons & feedback.' },
-]
-
-const RESEARCH_STANDARDS = [
-  { code: '01', title: 'Integrity', note: 'Honest collection and reporting.' },
-  { code: '02', title: 'Independence', note: 'Protected from political or donor bias.' },
-  { code: '03', title: 'Local ownership', note: 'South Sudanese-led framing.' },
-  { code: '04', title: 'Do no harm', note: 'Participant safety above all.' },
-  { code: '05', title: 'Inclusion', note: 'Gender, age, disability & displacement.' },
-  { code: '06', title: 'Accountability', note: 'Transparent methods & funding.' },
-]
-
-// ======================================================
-// SHARED ACCENTS
-// ======================================================
-
-function BrushUnderline({ color = '#E5A323', className = 'w-28 h-2.5' }) {
-  return (
-    <svg
-      viewBox="0 0 180 18"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-      preserveAspectRatio="none"
-    >
-      <motion.path
-        d="M3 12.5C42 5.2 94 3.4 177 8.8"
-        stroke={color}
-        strokeWidth="4.2"
-        strokeLinecap="round"
-        initial={{ pathLength: 0, opacity: 0.4 }}
-        whileInView={{ pathLength: 1, opacity: 0.92 }}
-        viewport={{ once: true, amount: 0.6 }}
-        transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-      />
-    </svg>
-  )
+  return {
+    id: row.id,
+    title: row.title || 'Untitled Research Programme',
+    slug: row.slug || '',
+    programme: String(programme).trim(),
+    summary: row.summary || '',
+    methodology: row.methodology ?? row.methodology_notes ?? '',
+    coverImageUrl: row.cover_image_url || row.cover_url || '',
+    isFeatured: Boolean(row.is_featured),
+    publishedAt: row.published_at || row.created_at || null,
+  }
 }
 
-function ReadingProgressRule() {
-  const { scrollYProgress } = useScroll()
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 220,
-    damping: 30,
-    restDelta: 0.001,
-  })
-
-  return (
-    <motion.div
-      aria-hidden="true"
-      style={{ scaleX }}
-      className="fixed left-0 right-0 top-0 z-50 h-[3px] origin-left bg-gradient-to-r from-[#07558B] via-[#16804A] to-[#E5A323]"
-    />
-  )
+function normalizePublication(row) {
+  const category = row.category ?? row.pub_type ?? row.type ?? 'Policy Brief'
+  return {
+    id: row.id,
+    title: row.title || 'Untitled Publication',
+    slug: row.slug || '',
+    category: String(category).trim(),
+    summary: row.summary || row.abstract || '',
+    fileUrl: row.file_url || row.pdf_url || '',
+    externalUrl: row.external_url || row.doi_url || '',
+    publishedAt: row.published_at || row.created_at || null,
+  }
 }
 
 function formatDate(value) {
-  if (!value) return null
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return null
-  return date.toLocaleDateString('en-GB', {
+  if (!value) return ''
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   })
 }
 
-function normalizeTopics(raw) {
-  if (Array.isArray(raw)) return raw.filter(Boolean)
-  if (typeof raw === 'string') {
-    return raw
-      .split(/\n|;|•/)
-      .map((s) => s.trim())
-      .filter(Boolean)
+async function fetchPublishedRows(table) {
+  let res = await supabase
+    .from(table)
+    .select('*')
+    .eq('status', 'published')
+    .order('published_at', { ascending: false, nullsFirst: false })
+
+  if (res.error) {
+    res = await supabase
+      .from(table)
+      .select('*')
+      .eq('status', 'published')
+      .order('created_at', { ascending: false })
   }
-  return []
+
+  return res
 }
 
-// ======================================================
-// DYNAMIC CARDS
-// ======================================================
-
-function ProgrammeCard({ programme, index, isSelected, onSelect }) {
-  const topics = normalizeTopics(programme.topics || programme.scope)
-  const code = programme.code || String(index + 1).padStart(2, '0')
-  const coverSrc = programme.cover_image_url || programme.image_url
-
-  return (
-    <article
-      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
-        isSelected
-          ? 'border-[#07558B] ring-2 ring-[#07558B]/15'
-          : 'border-slate-200'
-      }`}
-    >
-      <button
-        type="button"
-        onClick={() => onSelect(programme)}
-        className="flex h-full flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#07558B] focus-visible:ring-inset"
-      >
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#05243A]">
-          {coverSrc ? (
-            <img
-              src={coverSrc}
-              alt={programme.title}
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-          ) : (
-            <div className="flex h-full w-full items-end bg-gradient-to-br from-[#05243A] to-[#07558B] p-5 text-white">
-              <span className="font-editorial text-2xl italic text-white/85">
-                Programme {code}
-              </span>
-            </div>
-          )}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#05243A]/80 via-transparent to-transparent"
-          />
-
-          <span className="absolute bottom-3 left-4 rounded-full bg-[#073858]/90 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
-            {programme.tag || programme.pillar || 'Research Track'}
-          </span>
-
-          <span className="absolute right-4 top-3 font-editorial text-3xl font-semibold text-white/90">
-            {code}
-          </span>
-        </div>
-
-        <div className="flex flex-1 flex-col justify-between p-6">
-          <div>
-            <h3 className="font-editorial text-xl font-bold leading-snug text-[#073858] group-hover:text-[#07558B]">
-              {programme.title}
-            </h3>
-            {(programme.summary || programme.description) && (
-              <p className="mt-2.5 text-sm leading-6 text-slate-600">
-                {programme.summary || programme.description}
-              </p>
-            )}
-
-            {topics.length > 0 && (
-              <ul className="mt-4 space-y-1.5 border-t border-slate-100 pt-3.5">
-                {topics.slice(0, 4).map((topic) => (
-                  <li
-                    key={topic}
-                    className="flex items-start gap-2 text-xs text-slate-600"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#07558B]"
-                    />
-                    <span>{topic}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#07558B]">
-            <span>{programme.status || '2027–2031 Agenda'}</span>
-            <span className="group-hover:text-[#16804A]">Inspect brief →</span>
-          </div>
-        </div>
-      </button>
-    </article>
-  )
-}
-
-function StudyRowCard({ study }) {
-  const dateLabel = formatDate(study.published_at || study.created_at)
-  const href = study.file_url || study.pdf_url || study.external_url
-
-  return (
-    <article className="group relative flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:border-[#07558B]/40 sm:flex-row sm:items-center">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em]">
-          <span className="text-[#07558B]">
-            {study.publication_type || study.category || 'Output'}
-          </span>
-          {dateLabel && <span className="text-slate-400">{dateLabel}</span>}
-        </div>
-        <h3 className="mt-1.5 font-editorial text-lg font-bold text-[#073858]">
-          {study.title}
-        </h3>
-        {(study.summary || study.excerpt) && (
-          <p className="mt-1 line-clamp-2 text-xs leading-6 text-slate-600">
-            {study.summary || study.excerpt}
-          </p>
-        )}
-      </div>
-
-      <div className="shrink-0">
-        {href ? (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#073858]/20 bg-[#F4F7F9] px-4 py-2 text-xs font-bold text-[#073858] transition-colors hover:border-[#16804A] hover:text-[#16804A]"
-          >
-            Open ↗
-          </a>
-        ) : (
-          <Link
-            to="/publications"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 transition-colors hover:text-[#073858]"
-          >
-            Repository →
-          </Link>
-        )}
-      </div>
-    </article>
-  )
-}
-
-function GridSkeleton({ count = 6 }) {
-  return (
-    <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-      {Array.from({ length: count }).map((_, i) => (
-        <div
-          key={i}
-          className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-slate-50 p-6"
-        />
-      ))}
-    </div>
-  )
-}
-
-// ======================================================
-// RESEARCH PAGE
-// ======================================================
-
-function Research() {
-  const [heroFailed, setHeroFailed] = useState(false)
-  const [programmes, setProgrammes] = useState([])
-  const [outputs, setOutputs] = useState([])
-  const [selectedProgramme, setSelectedProgramme] = useState(null)
-  const [searchTerm, setSearchTerm] = useState('')
+export default function Research() {
+  const [researchItems, setResearchItems] = useState([])
+  const [publications, setPublications] = useState([])
+  const [filter, setFilter] = useState('')
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
 
   useEffect(() => {
     let active = true
 
-    async function loadResearchData() {
+    async function load() {
       setLoading(true)
-      setError(false)
+      setErrorMsg('')
 
-      try {
-        const progPromise =
-          typeof contentService.getResearchProgrammes === 'function'
-            ? contentService.getResearchProgrammes()
-            : supabase
-                .from('research_programmes')
-                .select('*')
-                .order('sort_order', { ascending: true })
-                .then(({ data, error: err }) => {
-                  if (err) throw err
-                  return data || []
-                })
+      const [researchRes, pubsRes] = await Promise.all([
+        fetchPublishedRows('research_items'),
+        fetchPublishedRows('publications'),
+      ])
 
-        const outPromise =
-          typeof contentService.getPublications === 'function'
-            ? contentService.getPublications(6)
-            : supabase
-                .from('publications')
-                .select('*')
-                .eq('status', 'published')
-                .order('published_at', { ascending: false })
-                .limit(6)
-                .then(({ data, error: err }) => {
-                  if (err) throw err
-                  return data || []
-                })
+      if (!active) return
 
-        const [progRows, outRows] = await Promise.allSettled([
-          progPromise,
-          outPromise,
-        ])
-
-        if (!active) return
-
-        const loadedProgrammes =
-          progRows.status === 'fulfilled' && Array.isArray(progRows.value)
-            ? progRows.value
-            : []
-        const loadedOutputs =
-          outRows.status === 'fulfilled' && Array.isArray(outRows.value)
-            ? outRows.value
-            : []
-
-        setProgrammes(loadedProgrammes)
-        setOutputs(loadedOutputs)
-        if (loadedProgrammes.length > 0) {
-          setSelectedProgramme(loadedProgrammes[0])
-        }
-
-        if (progRows.status === 'rejected' && outRows.status === 'rejected') {
-          setError(true)
-        }
-      } catch {
-        if (active) setError(true)
-      } finally {
-        if (active) setLoading(false)
+      if (researchRes.error) {
+        setErrorMsg(researchRes.error.message)
+        setResearchItems([])
+      } else {
+        setResearchItems((researchRes.data ?? []).map(normalizeResearchItem))
       }
+
+      if (!pubsRes.error) {
+        setPublications((pubsRes.data ?? []).map(normalizePublication))
+      } else {
+        setPublications([])
+      }
+
+      setLoading(false)
     }
 
-    loadResearchData()
+    load()
     return () => {
       active = false
     }
   }, [])
 
-  const filteredProgrammes = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase()
-    if (!q) return programmes
-    return programmes.filter((p) => {
-      const topicsText = normalizeTopics(p.topics || p.scope).join(' ')
-      const haystack = [
-        p.title,
-        p.tag,
-        p.pillar,
-        p.summary,
-        p.description,
-        topicsText,
-      ]
+  const filteredItems = useMemo(() => {
+    const q = filter.trim().toLowerCase()
+    if (!q) return researchItems
+    return researchItems.filter((item) =>
+      [item.title, item.programme, item.summary, item.methodology, item.slug]
         .filter(Boolean)
         .join(' ')
         .toLowerCase()
-      return haystack.includes(q)
-    })
-  }, [programmes, searchTerm])
+        .includes(q)
+    )
+  }, [researchItems, filter])
 
   return (
-    <MotionConfig reducedMotion="user">
-      <main className="bg-white text-[#073858]">
-        <ReadingProgressRule />
-
-        {/* 01. Core Research Hero */}
-        <section className="relative overflow-hidden bg-[#05243A] text-white">
-          {!heroFailed && (
-            <img
-              src="/images/hero/slide-1-field.jpg"
-              alt="Research and community dialogue across South Sudan"
-              onError={() => setHeroFailed(true)}
-              className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
-            />
-          )}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#041D30]/95 via-[#073858]/80 to-[#041D30]/70"
+    <main className="mx-auto max-w-6xl space-y-14 px-4 py-10">
+      <section>
+        <div className="mb-6 flex flex-col gap-4 border-b border-slate-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <h1 className="font-editorial text-3xl font-bold text-[#073858]">
+            Active &amp; planned research programmes
+          </h1>
+          <input
+            type="search"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder="Filter programmes or topics..."
+            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm text-[#073858] outline-none focus:border-[#07558B] sm:w-72"
           />
+        </div>
 
-          <div className="relative z-10 mx-auto flex min-h-[420px] max-w-[1280px] flex-col justify-between px-5 py-10 sm:px-8 lg:min-h-[470px] lg:px-10 lg:py-12">
-            <nav
-              aria-label="Breadcrumb"
-              className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] !text-white/75"
-            >
-              <Link to="/" className="transition hover:text-white">
-                Home
-              </Link>
-              <span>/</span>
-              <span className="!text-[#F8D37D]">Research</span>
-            </nav>
-
-            <div className="max-w-3xl py-4">
-              <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] !text-[#6EE7B7]">
-                Core Mandate · 2027–2031 Agenda
-              </p>
-              <h1 className="mt-3 font-editorial text-4xl font-bold leading-[1.08] tracking-tight !text-white sm:text-5xl lg:text-[54px]">
-                Research that connects{' '}
-                <span className="!text-[#F8D37D]">evidence to action.</span>
-              </h1>
-              <BrushUnderline color="#E5A323" className="mt-2.5 h-2.5 w-40" />
-              <p className="mt-4 max-w-2xl text-base leading-7 !text-slate-100 sm:text-lg">
-                Locally grounded inquiry linking community realities, rigorous
-                methods, policy dialogue, and humanitarian practice across South
-                Sudan.
-              </p>
-
-              <div className="mt-6 flex flex-wrap gap-3">
-                <a
-                  href="#programmes"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#16804A] px-5 py-3 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#136E3F]"
-                >
-                  Explore programmes <span aria-hidden="true">↓</span>
-                </a>
-                <Link
-                  to="/publications"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-[#041D30]/70 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#041D30]"
-                >
-                  Publications repository
-                </Link>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-x-10 gap-y-2 border-t border-white/15 pt-3.5 font-mono text-[11px] !text-white/80">
-              <span>
-                <strong className="!text-white">
-                  {String(programmes.length || 6).padStart(2, '0')}
-                </strong>{' '}
-                Programmes
-              </span>
-              <span>
-                <strong className="!text-white">2027–2031</strong> Strategic Plan
-              </span>
-              <span>
-                <strong className="!text-white">Juba</strong> · South Sudan
-              </span>
-            </div>
-          </div>
-        </section>
-
-        {/* 02. Dynamic Research Programmes + Inspector */}
-        <section
-          id="programmes"
-          className="mx-auto max-w-[1280px] scroll-mt-24 px-5 py-16 sm:px-8 lg:px-10"
-        >
-          <Reveal>
-            <div className="mb-8 flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-2xl">
-                <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
-                  Research Architecture
-                </p>
-                <h2 className="mt-1.5 font-editorial text-3xl font-bold text-[#073858] sm:text-4xl">
-                  Active &amp; planned research programmes
-                </h2>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <input
-                  type="search"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Filter programmes or topics..."
-                  aria-label="Filter research programmes"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#073858] outline-none transition focus:border-[#07558B] sm:w-64"
-                />
-              </div>
-            </div>
-          </Reveal>
-
-          {loading ? (
-            <GridSkeleton count={6} />
-          ) : error && programmes.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-[#F4F7F9] px-6 py-8 text-center">
-              <p className="font-editorial text-lg italic text-[#073858]">
-                Research programmes are syncing with the database.
-              </p>
-              <Link
-                to="/contact"
-                className="mt-3 inline-flex text-sm font-bold text-[#07558B] hover:text-[#16804A]"
-              >
-                Contact SSHRC research desk →
-              </Link>
-            </div>
-          ) : filteredProgrammes.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-[#F7FAFC] px-6 py-12 text-center">
-              <h3 className="font-editorial text-2xl font-bold text-[#073858]">
-                No programmes published yet.
-              </h3>
-              <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600">
-                Add records to{' '}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">
-                  research_programmes
-                </code>{' '}
-                from the dashboard to populate this agenda.
-              </p>
-              {searchTerm && (
-                <button
-                  type="button"
-                  onClick={() => setSearchTerm('')}
-                  className="mt-4 rounded-xl bg-[#073858] px-4 py-2 text-xs font-bold text-white"
-                >
-                  Clear filter
-                </button>
-              )}
-            </div>
-          ) : (
-            <>
-              <StaggerContainer className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-                {filteredProgrammes.map((prog, idx) => (
-                  <StaggerItem key={prog.id || prog.slug || prog.title}>
-                    <ProgrammeCard
-                      programme={prog}
-                      index={idx}
-                      isSelected={selectedProgramme?.id === prog.id}
-                      onSelect={setSelectedProgramme}
-                    />
-                  </StaggerItem>
-                ))}
-              </StaggerContainer>
-
-              {selectedProgramme && (
-                <div className="mt-8 rounded-2xl border border-slate-200 bg-[#F4F7F9] p-6 sm:p-7">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#07558B]">
-                        Programme Brief · {selectedProgramme.tag || 'Agenda'}
-                      </p>
-                      <h3 className="mt-1 font-editorial text-2xl font-bold text-[#073858]">
-                        {selectedProgramme.title}
-                      </h3>
-                    </div>
-                    <Link
-                      to="/contact#enquiry-form"
-                      className="rounded-xl bg-[#073858] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#07558B]"
-                    >
-                      Propose inquiry →
-                    </Link>
-                  </div>
-
-                  {(selectedProgramme.summary || selectedProgramme.description) && (
-                    <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600">
-                      {selectedProgramme.summary || selectedProgramme.description}
-                    </p>
-                  )}
-
-                  {normalizeTopics(
-                    selectedProgramme.topics || selectedProgramme.scope
-                  ).length > 0 && (
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {normalizeTopics(
-                        selectedProgramme.topics || selectedProgramme.scope
-                      ).map((topic) => (
-                        <span
-                          key={topic}
-                          className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-[#073858]"
-                        >
-                          {topic}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </section>
-
-        {/* 03. Dynamic Outputs & Observatory Link */}
-        <section className="border-y border-slate-200 bg-[#F4F7F9]">
-          <div className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10">
-            <div className="grid gap-10 lg:grid-cols-12">
-              <div className="lg:col-span-7">
-                <div className="mb-5 flex items-end justify-between gap-4">
-                  <div>
-                    <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
-                      Published Outputs
-                    </p>
-                    <h2 className="mt-1 font-editorial text-2xl font-bold text-[#073858] sm:text-3xl">
-                      Recent briefs, studies &amp; digests
-                    </h2>
-                  </div>
-                  <Link
-                    to="/publications"
-                    className="text-sm font-bold text-[#07558B] hover:text-[#16804A]"
-                  >
-                    Full repository →
-                  </Link>
-                </div>
-
-                {outputs.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600">
-                    Published reports and policy briefs from{' '}
-                    <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">
-                      publications
-                    </code>{' '}
-                    will surface here automatically.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {outputs.slice(0, 4).map((item) => (
-                      <StudyRowCard
-                        key={item.id || item.slug || item.title}
-                        study={item}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="lg:col-span-5">
-                <div className="flex h-full flex-col justify-between rounded-2xl bg-[#05243A] p-7 text-white">
-                  <div>
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[#6EE7B7]">
-                      Evidence Platform
-                    </p>
-                    <h2 className="mt-2 font-editorial text-3xl font-bold leading-tight !text-white">
-                      Humanitarian Research Observatory
-                    </h2>
-                    <p className="mt-3 text-sm leading-7 !text-slate-200">
-                      Progressive digital evidence infrastructure linking SSHRC
-                      datasets, synthesis reports, and knowledge-gap tracking.
-                    </p>
-                  </div>
-
-                  <div className="mt-6 flex flex-wrap gap-3">
-                    <Link
-                      to="/observatory"
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#E5A323] px-5 py-2.5 text-sm font-bold text-[#05243A] transition-colors hover:bg-[#F8D37D]"
-                    >
-                      Open Observatory →
-                    </Link>
-                    <Link
-                      to="/capacity-building"
-                      className="inline-flex items-center gap-2 rounded-xl border border-white/30 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-white/10"
-                    >
-                      Fellowships
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 04. Theory of Change & Standards */}
-        <section className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10">
-          <div className="rounded-2xl bg-[#05243A] p-6 text-white sm:p-8">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] !text-[#F8D37D]">
-              Theory of Change Chain
-            </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-              {THEORY_CHAIN.map((step) => (
-                <div
-                  key={step.code}
-                  className="rounded-xl border border-white/15 bg-white/[0.06] p-4"
-                >
-                  <span className="font-mono text-[10px] font-bold !text-[#6EE7B7]">
-                    {step.code}
-                  </span>
-                  <h3 className="mt-1 font-editorial text-base font-bold !text-white">
-                    {step.title}
-                  </h3>
-                  <p className="mt-1 text-xs !text-slate-300">{step.note}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {RESEARCH_STANDARDS.map((std) => (
+        {loading ? (
+          <div className="grid gap-6 md:grid-cols-2">
+            {[0, 1].map((n) => (
               <div
-                key={std.code}
-                className="rounded-2xl border border-slate-200 bg-white p-5 transition-colors hover:border-[#07558B]/40"
-              >
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#073858]/[0.07] font-mono text-xs font-bold text-[#073858]">
-                  {std.code}
-                </span>
-                <h3 className="mt-3 font-editorial text-lg font-bold text-[#073858]">
-                  {std.title}
-                </h3>
-                <p className="mt-1 text-xs leading-6 text-slate-600">
-                  {std.note}
-                </p>
-              </div>
+                key={n}
+                className="h-52 animate-pulse rounded-2xl border border-slate-200 bg-slate-100"
+              />
             ))}
           </div>
-        </section>
-      </main>
-    </MotionConfig>
+        ) : errorMsg ? (
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 px-6 py-8 text-center">
+            <p className="font-editorial text-lg font-semibold text-[#073858]">
+              Research programmes are syncing with the database.
+            </p>
+            <p className="mt-1 font-mono text-xs text-slate-500">{errorMsg}</p>
+            <Link
+              to="/contact"
+              className="mt-3 inline-block text-sm font-semibold text-[#07558B] hover:underline"
+            >
+              Contact SSHRC research desk →
+            </Link>
+          </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center">
+            <p className="font-editorial text-lg font-semibold text-[#073858]">
+              No published research programmes match your filter.
+            </p>
+            <Link
+              to="/contact"
+              className="mt-3 inline-block text-sm font-semibold text-[#07558B] hover:underline"
+            >
+              Contact SSHRC research desk →
+            </Link>
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2">
+            {filteredItems.map((item) => (
+              <article
+                key={item.id}
+                id={item.slug || undefined}
+                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs"
+              >
+                <div>
+                  {item.coverImageUrl && (
+                    <img
+                      src={item.coverImageUrl}
+                      alt={item.title}
+                      className="mb-4 h-44 w-full rounded-xl border border-slate-100 object-cover"
+                    />
+                  )}
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#07558B]">
+                    <span>{item.programme}</span>
+                    {item.publishedAt && (
+                      <span className="text-slate-400">
+                        · {formatDate(item.publishedAt)}
+                      </span>
+                    )}
+                    {item.isFeatured && (
+                      <span className="rounded-full bg-[#E5A323]/20 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#8A5A00]">
+                        Featured
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="mt-2 font-editorial text-xl font-bold text-[#073858]">
+                    {item.title}
+                  </h2>
+                  {item.summary && (
+                    <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                      {item.summary}
+                    </p>
+                  )}
+                  {item.methodology && (
+                    <details className="mt-4 rounded-xl border border-slate-100 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
+                      <summary className="cursor-pointer font-semibold text-[#073858]">
+                        Methodology &amp; ethics notes
+                      </summary>
+                      <p className="mt-2 leading-relaxed">{item.methodology}</p>
+                    </details>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="grid gap-8 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <div className="mb-4 flex items-baseline justify-between">
+            <div>
+              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#07558B]">
+                Published outputs
+              </p>
+              <h2 className="mt-1 font-editorial text-2xl font-bold text-[#073858]">
+                Recent briefs, studies &amp; digests
+              </h2>
+            </div>
+            <Link
+              to="/publications"
+              className="text-sm font-semibold text-[#07558B] hover:underline"
+            >
+              Full repository →
+            </Link>
+          </div>
+
+          {publications.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-sm text-slate-600">
+              Published reports and policy briefs from{' '}
+              <code className="rounded bg-slate-200/70 px-1.5 py-0.5 text-xs">
+                publications
+              </code>{' '}
+              will surface here automatically.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {publications.slice(0, 4).map((pub) => {
+                const href = pub.fileUrl || pub.externalUrl
+                return (
+                  <article
+                    key={pub.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-5"
+                  >
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#07558B]">
+                      <span>{pub.category}</span>
+                      {pub.publishedAt && (
+                        <span className="text-slate-400">
+                          · {formatDate(pub.publishedAt)}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="mt-1 font-editorial text-lg font-bold text-[#073858]">
+                      {pub.title}
+                    </h3>
+                    {pub.summary && (
+                      <p className="mt-1.5 line-clamp-2 text-sm text-slate-600">
+                        {pub.summary}
+                      </p>
+                    )}
+                    {href && (
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-3 inline-block text-xs font-bold text-[#07558B] hover:underline"
+                      >
+                        {pub.fileUrl ? 'Open PDF ↗' : 'View source ↗'}
+                      </a>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </div>
+
+        <aside className="rounded-2xl bg-[#073858] p-7 text-white">
+          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#E5A323]">
+            Evidence platform
+          </p>
+          <h2 className="mt-2 font-editorial text-2xl font-bold leading-snug">
+            Humanitarian Research Observatory
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-200">
+            Progressive digital evidence infrastructure linking SSHRC datasets,
+            synthesis reports, and knowledge-gap tracking.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              to="/observatory"
+              className="rounded-xl bg-[#E5A323] px-4 py-2.5 text-sm font-bold text-[#073858] hover:opacity-95"
+            >
+              Open Observatory →
+            </Link>
+            <Link
+              to="/fellowships"
+              className="rounded-xl border border-white/30 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
+            >
+              Fellowships
+            </Link>
+          </div>
+        </aside>
+      </section>
+    </main>
   )
 }
-
-export default Research
