@@ -100,6 +100,12 @@ const FLAGSHIP_TIMELINE = [
   },
 ]
 
+const HERO_PILLARS = [
+  { label: 'Horizon', value: '2027–2031' },
+  { label: 'Base', value: 'Juba, South Sudan' },
+  { label: 'Governance', value: 'Independent & Non-Partisan' },
+]
+
 // ======================================================
 // SHARED ACCENTS & RULED PAPER
 // ======================================================
@@ -144,48 +150,69 @@ function ReadingProgressRule() {
   )
 }
 
-function SimpleRuledSheet({ label, title, body, note }) {
+function SimpleRuledSheet({ label, title, body, note, accent = '#07558B' }) {
   return (
     <article
-      className="h-full rounded-2xl border border-slate-300 bg-white p-6 shadow-sm sm:p-8"
+      className="relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-7 shadow-sm transition-shadow duration-200 hover:shadow-md sm:p-9"
       style={{
         backgroundImage:
-          'repeating-linear-gradient(to bottom, transparent 0px, transparent 35px, rgba(7, 56, 88, 0.05) 35px, rgba(7, 56, 88, 0.05) 36px)',
+          'repeating-linear-gradient(to bottom, transparent 0px, transparent 39px, rgba(7, 56, 88, 0.045) 39px, rgba(7, 56, 88, 0.045) 40px)',
       }}
     >
-      <div className="flex items-center gap-2.5 border-b border-slate-200 pb-3">
-        <span className="h-2.5 w-2.5 rounded-full bg-[#07558B]" />
-        <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#07558B]">
-          {label}
-        </span>
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-1.5"
+        style={{ backgroundColor: accent }}
+      />
+
+      <div>
+        <div className="flex items-center gap-2.5 border-b border-slate-200/80 pb-3.5">
+          <span
+            className="h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: accent }}
+          />
+          <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
+            {label}
+          </span>
+        </div>
+
+        <h2 className="mt-5 font-editorial text-3xl font-bold tracking-tight text-[#073858]">
+          {title}
+        </h2>
+
+        <p className="mt-4 font-editorial text-xl font-medium leading-9 text-[#073858] sm:text-2xl">
+          {body}
+        </p>
       </div>
 
-      <h2 className="mt-4 font-editorial text-3xl font-bold text-[#073858]">
-        {title}
-      </h2>
-
-      <p className="mt-3 font-editorial text-xl font-medium leading-9 text-[#073858] sm:text-2xl">
-        {body}
+      <p className="mt-6 border-t border-slate-100 pt-4 text-sm leading-7 text-slate-600">
+        {note}
       </p>
-
-      <p className="mt-4 text-sm leading-7 text-slate-600">{note}</p>
     </article>
   )
 }
 
 function CoreValueCard({ val }) {
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#07558B]/40 hover:shadow-sm">
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#073858]/[0.07] font-mono text-xs font-bold text-[#073858]">
-          {val.code}
-        </span>
-      </div>
+    <article className="group flex h-full flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#07558B]/40 hover:shadow-md">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#073858]/[0.08] font-mono text-xs font-bold text-[#073858] transition-colors group-hover:bg-[#073858] group-hover:text-white">
+            {val.code}
+          </span>
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-8 rounded-full bg-[#E5A323]/60 transition-all group-hover:w-12 group-hover:bg-[#16804A]"
+          />
+        </div>
 
-      <h3 className="mt-4 font-editorial text-[22px] font-bold leading-snug text-[#073858]">
-        {val.title}
-      </h3>
-      <p className="mt-2 text-base leading-7 text-slate-600">{val.note}</p>
+        <h3 className="mt-5 font-editorial text-[22px] font-bold leading-snug text-[#073858]">
+          {val.title}
+        </h3>
+        <p className="mt-2.5 text-[15px] leading-7 text-slate-600">
+          {val.note}
+        </p>
+      </div>
     </article>
   )
 }
@@ -219,59 +246,72 @@ function About() {
               src="/images/hero/slide-1-field.jpg"
               alt="Field consultation and evidence dialogue in South Sudan"
               onError={() => setHeroImgFailed(true)}
-              className="absolute inset-0 h-full w-full object-cover object-center opacity-50"
+              className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
             />
           )}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#041D30]/95 via-[#073858]/80 to-[#041D30]/75"
+            className="absolute inset-0 bg-gradient-to-r from-[#041D30]/95 via-[#073858]/85 to-[#041D30]/75"
           />
 
-          <div className="relative z-10 mx-auto grid max-w-[1280px] items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.2fr_0.8fr] lg:px-10 lg:py-16">
+          <div className="relative z-10 mx-auto grid max-w-[1280px] items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1.18fr_0.82fr] lg:px-10 lg:py-20">
             <Reveal>
               <div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-[#041D30]/70 px-4 py-1.5">
+                <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-[#041D30]/75 px-4 py-1.5 backdrop-blur-xs">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#E5A323]" />
                   <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-white">
                     About SSHRC · 2027–2031
                   </span>
                 </div>
 
-                <h1 className="mt-4 font-editorial text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl">
+                <h1 className="mt-5 font-editorial text-4xl font-bold leading-[1.06] tracking-tight text-white sm:text-5xl lg:text-[56px]">
                   Research that listens.{' '}
                   <span className="text-[#F8D37D]">Facts that help.</span>
                 </h1>
-                <BrushUnderline color="#E5A323" className="mt-2.5 h-3 w-36" />
+                <BrushUnderline color="#E5A323" className="mt-3 h-3 w-40" />
 
-                <p className="mt-4 max-w-2xl text-base leading-7 text-slate-100 sm:text-lg">
+                <p className="mt-5 max-w-2xl text-base leading-8 text-slate-100 sm:text-lg">
                   The South Sudan Humanitarian Research Centre (SSHRC) is a
                   proposed South Sudanese-led, non-profit research center. We
                   gather honest facts from communities and turn them into clear
                   ideas for aid, peace, and growth.
                 </p>
 
-                <div className="mt-7 flex flex-wrap gap-3">
+                <div className="mt-8 flex flex-wrap gap-3.5">
                   <Link
                     to="/team"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#16804A] px-5 py-3 text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#136E3F]"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#16804A] px-6 py-3.5 text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#136E3F]"
                   >
                     Meet Our Team <span aria-hidden="true">→</span>
                   </Link>
                   <Link
                     to="/research"
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-[#041D30]/70 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#041D30]"
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-[#041D30]/70 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#041D30]"
                   >
                     See Research Topics
                   </Link>
                 </div>
+
+                <dl className="mt-9 grid max-w-xl grid-cols-3 gap-3 border-t border-white/15 pt-5">
+                  {HERO_PILLARS.map((pillar) => (
+                    <div key={pillar.label}>
+                      <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-300">
+                        {pillar.label}
+                      </dt>
+                      <dd className="mt-1 text-xs font-semibold text-white sm:text-sm">
+                        {pillar.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
             </Reveal>
 
             <Reveal delay={0.1}>
-              <div className="rounded-2xl border border-white/25 bg-white p-5 text-[#073858] shadow-xl">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-16 items-center justify-center rounded-lg bg-[#F8FBFE] p-1.5">
+              <div className="rounded-3xl border border-white/25 bg-white p-6 text-[#073858] shadow-2xl sm:p-7">
+                <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex h-13 w-18 items-center justify-center rounded-xl border border-slate-200/80 bg-[#F8FBFE] p-2">
                       {!logoFailed ? (
                         <img
                           src={logoSrc}
@@ -289,23 +329,23 @@ function About() {
                       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
                         Quick Facts
                       </p>
-                      <p className="font-editorial text-lg font-bold text-[#073858]">
+                      <p className="font-editorial text-xl font-bold text-[#073858]">
                         Founding Draft
                       </p>
                     </div>
                   </div>
-                  <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#073858]">
+                  <span className="rounded-full border border-[#E5A323]/40 bg-[#FFFBEB] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#925E00]">
                     Draft
                   </span>
                 </div>
 
-                <dl className="mt-3.5 space-y-2.5 text-xs">
+                <dl className="mt-4 divide-y divide-slate-100 text-xs sm:text-sm">
                   {DOCUMENT_META.map((row) => (
                     <div
                       key={row.label}
-                      className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3"
+                      className="flex flex-col gap-1 py-3 first:pt-1 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
                     >
-                      <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                      <dt className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
                         {row.label}
                       </dt>
                       <dd className="font-semibold text-[#073858] sm:text-right">
@@ -319,12 +359,22 @@ function About() {
           </div>
         </section>
 
-        {/* 02. Vision & Mission on Simple Ruled Paper */}
-        <section className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10">
+        {/* 02. Vision & Mission on Ruled Paper */}
+        <section className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
+          <div className="mb-10 max-w-2xl">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
+              Purpose &amp; Mandate
+            </p>
+            <h2 className="mt-1.5 font-editorial text-3xl font-bold text-[#073858] sm:text-4xl">
+              Grounded in South Sudan&apos;s realities
+            </h2>
+          </div>
+
           <div className="grid gap-8 md:grid-cols-2">
             <Reveal>
               <SimpleRuledSheet
                 label="Vision"
+                accent="#07558B"
                 title="What We Hope to See"
                 body="A peaceful, strong, and growing South Sudan where aid and development choices use trusted local facts."
                 note="Local people should help shape research—not just carry out outside plans."
@@ -334,6 +384,7 @@ function About() {
             <Reveal delay={0.1}>
               <SimpleRuledSheet
                 label="Mission"
+                accent="#16804A"
                 title="What We Do Every Day"
                 body="Gather, build, and share local facts that help improve aid, peace, fair leadership, and lasting jobs in South Sudan."
                 note="We connect real life in towns and counties with smart policy and action."
@@ -342,23 +393,23 @@ function About() {
           </div>
         </section>
 
-        {/* 03. Core Values (Calm, Simple Palette) */}
+        {/* 03. Core Values */}
         <section className="border-y border-slate-200 bg-[#F4F7F9]">
-          <div className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10">
+          <div className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
             <Reveal>
-              <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-                <div>
+              <div className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/80 pb-6">
+                <div className="max-w-2xl">
                   <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
                     Core Values
                   </p>
                   <h2 className="mt-1.5 font-editorial text-4xl font-bold text-[#073858] sm:text-5xl">
                     Rules We Live By
                   </h2>
-                  <p className="mt-2 text-base text-slate-600 sm:text-lg">
+                  <p className="mt-2.5 text-base leading-7 text-slate-600 sm:text-lg">
                     Eight simple promises that guide how we work and partner.
                   </p>
                 </div>
-                <span className="rounded-full border border-slate-300 bg-white px-3.5 py-1 font-mono text-xs font-bold text-[#073858]">
+                <span className="rounded-full border border-slate-300 bg-white px-4 py-1.5 font-mono text-xs font-bold text-[#073858] shadow-2xs">
                   8 core values
                 </span>
               </div>
@@ -374,41 +425,46 @@ function About() {
           </div>
         </section>
 
-        {/* 04. Flagship Reports (Simple Timeline Design) */}
-        <section className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10">
+        {/* 04. Flagship Reports Timeline */}
+        <section className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
           <Reveal>
-            <div className="mb-10 max-w-3xl">
+            <div className="mb-12 max-w-3xl">
               <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
                 Flagship Reports
               </p>
               <h2 className="mt-1.5 font-editorial text-4xl font-bold text-[#073858] sm:text-5xl">
                 Our Planned Report Timeline
               </h2>
-              <p className="mt-2 text-base text-slate-600 sm:text-lg">
+              <p className="mt-2.5 text-base leading-7 text-slate-600 sm:text-lg">
                 Key reports and tools we plan to release as SSHRC grows.
               </p>
             </div>
           </Reveal>
 
-          <div className="relative border-l-2 border-slate-300 pl-6 sm:pl-9">
+          <div className="relative border-l-2 border-slate-200 pl-6 sm:pl-10">
             <div className="space-y-5">
-              {FLAGSHIP_TIMELINE.map((item) => (
+              {FLAGSHIP_TIMELINE.map((item, idx) => (
                 <div key={item.title} className="relative">
                   <span
                     aria-hidden="true"
-                    className="absolute -left-[31px] top-6 h-3.5 w-3.5 rounded-full border-4 border-white bg-[#073858] sm:-left-[43px]"
+                    className="absolute -left-[33px] top-6 flex h-4 w-4 items-center justify-center rounded-full border-4 border-white bg-[#073858] ring-2 ring-[#07558B]/20 sm:-left-[49px]"
                   />
 
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs transition-colors hover:border-[#07558B]/40 sm:p-6">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="font-editorial text-2xl font-bold text-[#073858]">
-                        {item.title}
-                      </h3>
-                      <span className="rounded-full bg-[#EEF5F9] px-3 py-1 font-mono text-xs font-bold text-[#073858]">
+                  <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs transition-all hover:border-[#07558B]/40 hover:shadow-sm sm:p-6">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-baseline gap-3">
+                        <span className="font-mono text-xs font-bold text-slate-400">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <h3 className="font-editorial text-xl font-bold text-[#073858] sm:text-2xl">
+                          {item.title}
+                        </h3>
+                      </div>
+                      <span className="w-fit shrink-0 rounded-full border border-[#07558B]/15 bg-[#EEF5F9] px-3.5 py-1 font-mono text-xs font-bold text-[#073858]">
                         {item.cadence}
                       </span>
                     </div>
-                    <p className="mt-2 text-base leading-7 text-slate-600">
+                    <p className="mt-2.5 text-base leading-7 text-slate-600 sm:pl-7">
                       {item.detail}
                     </p>
                   </div>
@@ -438,7 +494,7 @@ function About() {
             <div className="flex flex-wrap gap-3">
               <Link
                 to="/team"
-                className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-white/20"
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/35 bg-white/10 px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-white/20"
               >
                 View Team
               </Link>
