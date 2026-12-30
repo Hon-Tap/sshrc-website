@@ -1,39 +1,122 @@
-import { BrowserRouter, Navigate, Route, Routes, Link } from 'react-router-dom'
+
+import { lazy, Suspense } from 'react'
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  Link,
+} from 'react-router-dom'
 
 // ======================================================
-// LAYOUTS
+// LAZY-LOADED LAYOUTS
 // ======================================================
 
-import MainLayout from './layouts/MainLayout'
-import AdminLayout from './layouts/AdminLayout'
+const MainLayout = lazy(() => import('./layouts/MainLayout'))
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'))
 
 // ======================================================
-// PUBLIC PAGES
+// LAZY-LOADED PUBLIC PAGES
 // ======================================================
 
-import Home from './pages/Home'
-import About from './pages/About'
-import Research from './pages/Research'
-import ProgramInterventions from './pages/ProgramInterventions'
-import Observatory from './pages/Observatory'
-import Publications from './pages/Publications'
-import CapacityBuilding from './pages/CapacityBuilding'
-import News from './pages/News'
-import NewsDetail from './pages/NewsDetail'
-import Contact from './pages/Contact'
-import Team from './pages/Team'
+const Home = lazy(() => import('./pages/Home'))
+const About = lazy(() => import('./pages/About'))
+const Research = lazy(() => import('./pages/Research'))
+
+const ProgramInterventions = lazy(
+  () => import('./pages/ProgramInterventions')
+)
+
+const Observatory = lazy(() => import('./pages/Observatory'))
+
+const Publications = lazy(
+  () => import('./pages/Publications')
+)
+
+const CapacityBuilding = lazy(
+  () => import('./pages/CapacityBuilding')
+)
+
+const News = lazy(() => import('./pages/News'))
+
+const NewsDetail = lazy(
+  () => import('./pages/NewsDetail')
+)
+
+const Contact = lazy(() => import('./pages/Contact'))
+const Team = lazy(() => import('./pages/Team'))
 
 // ======================================================
-// ADMIN PAGES
+// LAZY-LOADED ADMIN PAGES
 // ======================================================
 
-import Login from './admin/Login'
-import Dashboard from './admin/Dashboard'
-import NewsAdmin from './admin/News'
-import PublicationsAdmin from './admin/Publications'
-import ResearchAdmin from './admin/Research'
-import InterventionsAdmin from './admin/Interventions'
-import FloodHotspotsAdmin from './admin/FloodHotspots'
+const Login = lazy(() => import('./admin/Login'))
+
+const Dashboard = lazy(
+  () => import('./admin/Dashboard')
+)
+
+const NewsAdmin = lazy(
+  () => import('./admin/News')
+)
+
+const PublicationsAdmin = lazy(
+  () => import('./admin/Publications')
+)
+
+const ResearchAdmin = lazy(
+  () => import('./admin/Research')
+)
+
+const InterventionsAdmin = lazy(
+  () => import('./admin/Interventions')
+)
+
+const FloodHotspotsAdmin = lazy(
+  () => import('./admin/FloodHotspots')
+)
+
+// ======================================================
+// INSTITUTIONAL LOADING SCREEN
+// ======================================================
+
+function LoadingScreen() {
+  return (
+    <div
+      className="flex min-h-[70vh] flex-col items-center justify-center bg-[#F4F7F9] px-5"
+      role="status"
+      aria-live="polite"
+      aria-label="Loading SSHRC content"
+    >
+      {/* Institutional identity */}
+      <div className="flex flex-col items-center">
+
+        <div className="relative flex h-14 w-14 items-center justify-center">
+
+          <div className="absolute inset-0 animate-spin rounded-full border-[3px] border-[#DCE7EC] border-t-[#16804A]" />
+
+          <span className="font-editorial text-lg font-bold text-[#073858]">
+            S
+          </span>
+
+        </div>
+
+        <p className="mt-5 font-editorial text-lg font-bold tracking-wide text-[#073858]">
+          SSHRC
+        </p>
+
+        <p className="mt-1 text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+          Research · Evidence · Action
+        </p>
+
+        <p className="mt-5 text-sm text-slate-500">
+          Loading institutional content...
+        </p>
+
+      </div>
+    </div>
+  )
+}
 
 // ======================================================
 // 404 - PAGE NOT FOUND
@@ -42,7 +125,9 @@ import FloodHotspotsAdmin from './admin/FloodHotspots'
 function NotFound() {
   return (
     <section className="flex min-h-[70vh] items-center justify-center bg-[#F4F7F9] px-5 py-20">
+
       <div className="mx-auto max-w-xl text-center">
+
         <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#16804A]">
           SSHRC | Page Not Found
         </p>
@@ -56,9 +141,9 @@ function NotFound() {
         </h2>
 
         <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-slate-600">
-          The page you are looking for may have been moved, removed, or is
-          temporarily unavailable. Please return to the SSHRC homepage to
-          continue exploring.
+          The page you are looking for may have been moved,
+          removed, or is temporarily unavailable. Please return
+          to the SSHRC homepage to continue exploring.
         </p>
 
         <Link
@@ -68,7 +153,9 @@ function NotFound() {
           Return to homepage
           <span aria-hidden="true">→</span>
         </Link>
+
       </div>
+
     </section>
   )
 }
@@ -80,40 +167,152 @@ function NotFound() {
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        {/* Standalone Admin Login */}
-        <Route path="/admin/login" element={<Login />} />
 
-        {/* Protected / Session-Gated CMS */}
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="news" element={<NewsAdmin />} />
-          <Route path="publications" element={<PublicationsAdmin />} />
-          <Route path="research" element={<ResearchAdmin />} />
-          <Route path="interventions" element={<InterventionsAdmin />} />
-          <Route path="flood-hotspots" element={<FloodHotspotsAdmin />} />
-          <Route path="*" element={<Navigate to="/admin" replace />} />
-        </Route>
+      <Suspense fallback={<LoadingScreen />}>
 
-        {/* Public Website */}
-        <Route element={<MainLayout />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/team" element={<Team />} />
-          <Route path="/research/*" element={<Research />} />
+        <Routes>
+
+          {/* ==========================================
+              ADMINISTRATIVE AUTHENTICATION
+          ========================================== */}
+
           <Route
-            path="/program-interventions"
-            element={<ProgramInterventions />}
+            path="/admin/login"
+            element={<Login />}
           />
-          <Route path="/observatory" element={<Observatory />} />
-          <Route path="/publications/*" element={<Publications />} />
-          <Route path="/capacity-building" element={<CapacityBuilding />} />
-          <Route path="/news" element={<News />} />
-          <Route path="/news/:slug" element={<NewsDetail />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="*" element={<NotFound />} />
-        </Route>
-      </Routes>
+
+          {/* ==========================================
+              PROTECTED CMS ROUTES
+
+              AdminLayout remains responsible for
+              session and authentication protection.
+          ========================================== */}
+
+          <Route
+            path="/admin"
+            element={<AdminLayout />}
+          >
+
+            <Route
+              index
+              element={<Dashboard />}
+            />
+
+            <Route
+              path="news"
+              element={<NewsAdmin />}
+            />
+
+            <Route
+              path="publications"
+              element={<PublicationsAdmin />}
+            />
+
+            <Route
+              path="research"
+              element={<ResearchAdmin />}
+            />
+
+            <Route
+              path="interventions"
+              element={<InterventionsAdmin />}
+            />
+
+            <Route
+              path="flood-hotspots"
+              element={<FloodHotspotsAdmin />}
+            />
+
+            {/* Unknown admin routes */}
+            <Route
+              path="*"
+              element={
+                <Navigate to="/admin" replace />
+              }
+            />
+
+          </Route>
+
+          {/* ==========================================
+              PUBLIC INSTITUTIONAL WEBSITE
+          ========================================== */}
+
+          <Route element={<MainLayout />}>
+
+            {/* Homepage */}
+            <Route
+              path="/"
+              element={<Home />}
+            />
+
+            {/* Institutional information */}
+            <Route
+              path="/about"
+              element={<About />}
+            />
+
+            <Route
+              path="/team"
+              element={<Team />}
+            />
+
+            {/* Research and programmes */}
+            <Route
+              path="/research/*"
+              element={<Research />}
+            />
+
+            <Route
+              path="/program-interventions"
+              element={<ProgramInterventions />}
+            />
+
+            <Route
+              path="/capacity-building"
+              element={<CapacityBuilding />}
+            />
+
+            {/* Observatory */}
+            <Route
+              path="/observatory"
+              element={<Observatory />}
+            />
+
+            {/* Publications and resources */}
+            <Route
+              path="/publications/*"
+              element={<Publications />}
+            />
+
+            {/* News and insights */}
+            <Route
+              path="/news"
+              element={<News />}
+            />
+
+            <Route
+              path="/news/:slug"
+              element={<NewsDetail />}
+            />
+
+            {/* Contact */}
+            <Route
+              path="/contact"
+              element={<Contact />}
+            />
+
+            {/* Public website 404 */}
+            <Route
+              path="*"
+              element={<NotFound />}
+            />
+
+          </Route>
+
+        </Routes>
+
+      </Suspense>
+
     </BrowserRouter>
   )
 }
