@@ -618,48 +618,51 @@ export default function Research() {
             </div>
 
             {/* Observatory panel */}
-            <aside className="relative flex flex-col justify-between overflow-hidden bg-[#092C42] p-7 text-white sm:p-9">
-              <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full border border-white/[0.08]" />
-              <div className="absolute -right-2 top-10 h-32 w-32 rounded-full border border-white/[0.08]" />
+            
+{/* Observatory panel */}
+<aside className="relative flex flex-col justify-between overflow-hidden bg-[#092C42] p-7 text-white sm:p-9">
+  <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full border border-white/[0.08]" />
+  <div className="absolute -right-2 top-10 h-32 w-32 rounded-full border border-white/[0.08]" />
 
-              <div className="relative">
-                <SectionEyebrow light>
-                  Evidence platform
-                </SectionEyebrow>
+  <div className="relative">
+    <SectionEyebrow light>
+      Evidence platform
+    </SectionEyebrow>
 
-                <h2 className="mt-5 font-editorial text-2xl font-bold leading-tight sm:text-3xl">
-                  Humanitarian Research Observatory
-                </h2>
+    <h2 className="mt-5 font-editorial text-2xl font-bold leading-tight text-white sm:text-3xl">
+      Humanitarian Research Observatory
+    </h2>
 
-                <p className="mt-5 text-sm leading-8 text-white/70">
-                  Explore the Observatory's developing digital evidence
-                  platform, bringing together research resources, datasets and
-                  thematic information relevant to humanitarian and development
-                  analysis.
-                </p>
+    <p className="mt-5 text-sm leading-8 text-white">
+      Explore the Observatory's developing digital evidence
+      platform, bringing together research resources, datasets and
+      thematic information relevant to humanitarian and development
+      analysis.
+    </p>
 
-                <div className="mt-7 border-t border-white/15 pt-6">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.17em] text-white/45">
-                    Explore the platform
-                  </p>
+    <div className="mt-7 border-t border-white/20 pt-6">
+      <p className="text-[10px] font-bold uppercase tracking-[0.17em] text-white">
+        Explore the platform
+      </p>
 
-                  <Link
-                    to="/observatory"
-                    className="mt-4 inline-flex items-center gap-3 bg-[#E5A323] px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-[#092C42] transition hover:bg-white"
-                  >
-                    Open Observatory
-                    <span aria-hidden="true">→</span>
-                  </Link>
-                </div>
-              </div>
+      <Link
+        to="/observatory"
+        className="mt-4 inline-flex items-center gap-3 bg-[#E5A323] px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-[#092C42] transition hover:bg-white"
+      >
+        Open Observatory
+        <span aria-hidden="true">→</span>
+      </Link>
+    </div>
+  </div>
 
-              <div className="relative mt-12 border-t border-white/15 pt-5">
-                <p className="text-xs leading-6 text-white/50">
-                  Research, data and knowledge resources in support of
-                  evidence-informed decision-making.
-                </p>
-              </div>
-            </aside>
+  <div className="relative mt-12 border-t border-white/20 pt-5">
+    <p className="text-xs leading-6 text-white">
+      Research, data and knowledge resources in support of
+      evidence-informed decision-making.
+    </p>
+  </div>
+</aside>
+
           </div>
         </section>
 
