@@ -479,20 +479,98 @@ function ContentPreview({ title, eyebrow, to, action, items, loading, error, emp
   )
 }
 
+
 function PartnershipCallout() {
   return (
-    <section className="bg-[#0B3046] text-white">
-      <div className="mx-auto flex max-w-[1320px] flex-col gap-8 px-5 py-16 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-12 lg:py-20">
-        <div className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.19em] text-[#E8C36B]">Work with SSHRC</p>
-          <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight sm:text-4xl">Stronger evidence begins with collaboration.</h2>
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-200 sm:text-base">We welcome constructive engagement with researchers, communities, institutions and organisations working to understand and address the challenges facing South Sudan.</p>
+    <section className="relative isolate overflow-hidden bg-[#092C42] text-white">
+
+      {/* Decorative background elements */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-32 -top-40 -z-10 h-[420px] w-[420px] rounded-full border border-white/[0.07]"
+      />
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-16 -top-24 -z-10 h-[300px] w-[300px] rounded-full border border-white/[0.07]"
+      />
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 right-0 -z-10 h-full w-1/3 bg-gradient-to-l from-[#07558B]/20 to-transparent"
+      />
+
+      <div className="mx-auto max-w-[1320px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
+
+        <div className="grid items-center gap-10 lg:grid-cols-[1fr_auto] lg:gap-16">
+
+          {/* Main message */}
+          <div className="max-w-3xl">
+
+            <div className="flex items-center gap-3">
+
+              <span className="h-[2px] w-8 bg-[#E5A323]" />
+
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#F4D58A]">
+                Work with SSHRC
+              </p>
+
+            </div>
+
+            <h2 className="mt-5 font-serif text-3xl font-semibold leading-[1.2] tracking-tight !text-white sm:text-4xl lg:text-[2.8rem]">
+              Stronger evidence begins with collaboration.
+            </h2>
+
+            <p className="mt-5 max-w-2xl text-sm leading-8 !text-white/85 sm:text-base">
+              We welcome constructive engagement with researchers,
+              communities, institutions and organisations working
+              to understand and address the challenges facing
+              South Sudan.
+            </p>
+
+          </div>
+
+          {/* Action */}
+          <div className="lg:justify-self-end">
+
+            <Link
+              to="/contact"
+              className="group inline-flex min-h-[52px] items-center justify-center gap-4 bg-[#16804A] px-7 py-4 text-sm font-bold !text-white shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-1 hover:bg-[#11683C] hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323] focus-visible:ring-offset-4 focus-visible:ring-offset-[#092C42]"
+            >
+              Discuss a collaboration
+
+              <span
+                aria-hidden="true"
+                className="text-lg transition-transform duration-200 group-hover:translate-x-1"
+              >
+                →
+              </span>
+
+            </Link>
+
+          </div>
+
         </div>
-        <Link to="/contact" className="inline-flex min-h-12 w-fit shrink-0 items-center gap-3 bg-[#16804A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#11683C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C36B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B3046]">Discuss a collaboration <span aria-hidden="true">→</span></Link>
+
+        {/* Institutional identity */}
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-white/20 pt-5">
+
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] !text-white/65">
+            South Sudan Humanitarian Research Centre
+          </p>
+
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] !text-white/65">
+            Research · Evidence · Action
+          </p>
+
+        </div>
+
       </div>
+
     </section>
   )
 }
+
 
 async function fetchResearchFallback() {
   const { data, error } = await supabase

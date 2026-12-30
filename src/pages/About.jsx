@@ -1,513 +1,796 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { MotionConfig, motion, useScroll, useSpring } from 'motion/react'
 
+import { Link } from 'react-router-dom'
+import { MotionConfig } from 'motion/react'
+
+import SEO from '../components/seo/SEO'
 import Reveal from '../components/animations/Reveal'
 import StaggerContainer from '../components/animations/StaggerContainer'
 import StaggerItem from '../components/animations/StaggerItem'
 
 // ======================================================
-// PROFILE-GROUNDED DATA (SSHRC 2027–2031)
+// INSTITUTIONAL INFORMATION
 // ======================================================
 
-const DOCUMENT_META = [
-  { label: 'Headquarters', value: 'Juba, Republic of South Sudan' },
-  { label: 'Strategic Period', value: '1 Jan 2027 – 31 Dec 2031' },
+const INSTITUTIONAL_FACTS = [
   {
-    label: 'Nature',
-    value: 'Independent, non-profit, non-partisan, non-proselytizing',
+    label: 'Headquarters',
+    value: 'Juba, South Sudan',
   },
   {
-    label: 'Model',
-    value: 'Lean core + fellows/associates (Y1 est. USD 390,000)',
+    label: 'Strategic horizon',
+    value: '2027–2031',
   },
-  { label: 'Review Cycle', value: 'Annual; major review 2029/2030' },
+  {
+    label: 'Institutional character',
+    value: 'Non-profit · Non-partisan',
+  },
+  {
+    label: 'Research approach',
+    value: 'Locally grounded · Evidence-led',
+  },
 ]
 
 const CORE_VALUES = [
   {
-    code: '01',
-    title: 'Honest Facts',
-    note: 'We collect, check, and share facts truthfully.',
+    number: '01',
+    title: 'Integrity and honesty',
+    description:
+      'We pursue accurate, verifiable and responsible research, communicate findings honestly and acknowledge the limitations of available evidence.',
   },
   {
-    code: '02',
-    title: 'Free to Speak',
-    note: 'No leader or funder can change our findings.',
+    number: '02',
+    title: 'Intellectual independence',
+    description:
+      'We uphold independent inquiry and objective analysis. Research findings are guided by evidence rather than political, institutional or financial interests.',
   },
   {
-    code: '03',
-    title: 'Led by Locals',
-    note: 'South Sudanese people help pick the questions.',
+    number: '03',
+    title: 'Local ownership',
+    description:
+      'We recognise the knowledge and experiences of South Sudanese communities and promote meaningful local participation in defining research priorities.',
   },
   {
-    code: '04',
-    title: 'Keep People Safe',
-    note: 'We protect everyone who shares their story.',
+    number: '04',
+    title: 'Do no harm',
+    description:
+      'We prioritise research ethics, confidentiality, informed consent and the safety, dignity and wellbeing of everyone involved in our work.',
   },
   {
-    code: '05',
-    title: 'Room for All',
-    note: 'Women, men, youth, elders, and people with disabilities.',
+    number: '05',
+    title: 'Inclusion and equity',
+    description:
+      'We value diverse perspectives and seek to include women, men, young people, older persons and people with disabilities in knowledge production.',
   },
   {
-    code: '06',
-    title: 'Open & Answerable',
-    note: 'We share how we worked, our limits, and our funding.',
+    number: '06',
+    title: 'Transparency and accountability',
+    description:
+      'We promote openness in our research methods, institutional practices, partnerships and use of resources.',
   },
   {
-    code: '07',
-    title: 'Helpful Work',
-    note: 'Our studies aim to solve real everyday problems.',
+    number: '07',
+    title: 'Relevance and public value',
+    description:
+      'We focus on questions that matter to communities and decision-makers, translating research into useful knowledge and practical insights.',
   },
   {
-    code: '08',
-    title: 'Always Learning',
-    note: 'We share lessons from both wins and mistakes.',
+    number: '08',
+    title: 'Continuous learning',
+    description:
+      'We encourage reflection, collaboration and improvement, recognising that responsible research develops through experience and shared learning.',
   },
 ]
 
-const FLAGSHIP_TIMELINE = [
+const STRATEGIC_PRIORITIES = [
   {
-    cadence: 'From 2027',
+    number: '01',
+    title: 'Humanitarian action and protection',
+    description:
+      'Understanding humanitarian needs, displacement, vulnerability, protection, service access and the effectiveness of humanitarian responses.',
+    tags: ['Humanitarian needs', 'Protection', 'Displacement'],
+    color: '#0876A8',
+  },
+  {
+    number: '02',
+    title: 'Peace, governance and recovery',
+    description:
+      'Examining peacebuilding, conflict dynamics, local governance, social cohesion, accountability and pathways towards sustainable recovery.',
+    tags: ['Peacebuilding', 'Governance', 'Social cohesion'],
+    color: '#23845B',
+  },
+  {
+    number: '03',
+    title: 'Climate, environment and livelihoods',
+    description:
+      'Generating evidence on flooding, climate risks, environmental change, food security, natural resources and community resilience.',
+    tags: ['Climate resilience', 'Food security', 'Livelihoods'],
+    color: '#C18A20',
+  },
+  {
+    number: '04',
+    title: 'Research and institutional capacity',
+    description:
+      'Strengthening local research capabilities, ethical data collection, analytical skills, knowledge management and evidence-informed decision-making.',
+    tags: ['Research skills', 'Data literacy', 'Knowledge systems'],
+    color: '#07558B',
+  },
+]
+
+const FLAGSHIP_OUTPUTS = [
+  {
+    number: '01',
+    frequency: 'Online platform',
     title: 'SSHRC Humanitarian Research Observatory',
-    detail: 'Online evidence hub built step by step from 2027.',
+    description:
+      'A developing evidence platform for bringing together research, datasets, field observations and information relevant to humanitarian and environmental conditions in South Sudan.',
   },
   {
-    cadence: 'Every Year',
+    number: '02',
+    frequency: 'Annual',
     title: 'South Sudan Humanitarian Evidence Report',
-    detail: 'Yearly picture of needs, aid, and where more facts are needed.',
+    description:
+      'A proposed annual publication examining humanitarian conditions, needs, response patterns and emerging evidence gaps.',
   },
   {
-    cadence: 'Every Year',
-    title: 'South Sudan Peace & Conflict Outlook',
-    detail: 'Yearly look at peace talks, local tensions, and community trust.',
+    number: '03',
+    frequency: 'Annual',
+    title: 'South Sudan Peace and Conflict Outlook',
+    description:
+      'A planned analytical publication exploring conflict dynamics, peace processes, local tensions and prospects for social cohesion.',
   },
   {
-    cadence: 'Every 3 Months',
+    number: '04',
+    frequency: 'Quarterly',
     title: 'SSHRC Research Digest',
-    detail: 'Short, easy-to-read notes on new studies for South Sudan.',
+    description:
+      'Accessible summaries of research findings, emerging developments and knowledge relevant to South Sudan.',
   },
   {
-    cadence: 'Periodic',
-    title: 'South Sudan Governance & Civic Space Report',
-    detail: 'Clear checks on public rules, fairness, and citizen voice.',
+    number: '05',
+    frequency: 'Periodic',
+    title: 'South Sudan Governance and Civic Space Report',
+    description:
+      'Research examining governance institutions, accountability, civic participation and the wider environment for public engagement.',
   },
   {
-    cadence: 'Annual / Biennial',
-    title: 'South Sudan Climate & Resilience Report',
-    detail: 'Facts on floods, farming, rivers, and staying strong.',
+    number: '06',
+    frequency: 'Annual / Biennial',
+    title: 'South Sudan Climate and Resilience Report',
+    description:
+      'A proposed publication examining climate-related risks, flooding, environmental change, food systems and community resilience.',
   },
 ]
 
-const HERO_PILLARS = [
-  { label: 'Horizon', value: '2027–2031' },
-  { label: 'Base', value: 'Juba, South Sudan' },
-  { label: 'Governance', value: 'Independent & Non-Partisan' },
-]
-
 // ======================================================
-// SHARED ACCENTS & RULED PAPER
+// REUSABLE COMPONENTS
 // ======================================================
 
-function BrushUnderline({ color = '#E5A323', className = 'w-32 h-2.5' }) {
+function SectionHeading({
+  eyebrow,
+  title,
+  description,
+  centered = false,
+}) {
   return (
-    <svg
-      viewBox="0 0 180 18"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-      preserveAspectRatio="none"
+    <div
+      className={`mb-10 max-w-3xl ${
+        centered ? 'mx-auto text-center' : ''
+      }`}
     >
-      <motion.path
-        d="M3 12.5C42 5.2 94 3.4 177 8.8"
-        stroke={color}
-        strokeWidth="4.5"
-        strokeLinecap="round"
-        initial={{ pathLength: 0, opacity: 0.45 }}
-        whileInView={{ pathLength: 1, opacity: 0.95 }}
-        viewport={{ once: true, amount: 0.6 }}
-        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-      />
-    </svg>
+      <p className="text-xs font-bold uppercase tracking-[0.19em] text-[#23845B]">
+        {eyebrow}
+      </p>
+
+      <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight tracking-tight text-[#123B52] sm:text-4xl">
+        {title}
+      </h2>
+
+      {description && (
+        <p className="mt-4 text-base leading-8 text-slate-600">
+          {description}
+        </p>
+      )}
+    </div>
   )
 }
 
-function ReadingProgressRule() {
-  const { scrollYProgress } = useScroll()
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 220,
-    damping: 30,
-    restDelta: 0.001,
-  })
-
+function AboutHero() {
   return (
-    <motion.div
-      aria-hidden="true"
-      style={{ scaleX }}
-      className="fixed left-0 right-0 top-0 z-50 h-[3px] origin-left bg-gradient-to-r from-[#07558B] via-[#16804A] to-[#E5A323]"
-    />
+    <section className="relative isolate overflow-hidden bg-[#092C42] text-white">
+
+      <div className="absolute inset-0 -z-10">
+        <img
+          src="/images/hero/slide-1-field.jpg"
+          alt="Community engagement and humanitarian field research in South Sudan"
+          className="h-full w-full object-cover"
+          fetchPriority="high"
+        />
+
+        <div className="absolute inset-0 bg-gradient-to-r from-[#061F31]/95 via-[#092C42]/85 to-[#092C42]/50" />
+
+        <div className="absolute inset-0 bg-gradient-to-t from-[#061F31]/60 via-transparent to-transparent" />
+      </div>
+
+      <div className="mx-auto max-w-[1320px] px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
+
+        <Reveal>
+          <div className="max-w-4xl">
+
+            <div className="inline-flex items-center gap-3 border-l-2 border-[#E5A323] pl-4">
+              <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#F4D58A]">
+                About the Centre
+              </span>
+            </div>
+
+            <h1 className="mt-7 font-serif text-4xl font-semibold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-[4.2rem]">
+              Research rooted in reality.
+              <span className="block text-[#E8C36B]">
+                Evidence for meaningful change.
+              </span>
+            </h1>
+
+            <p className="mt-7 max-w-2xl text-base leading-8 text-slate-100 sm:text-lg">
+              The South Sudan Humanitarian Research Centre (SSHRC)
+              is a South Sudanese-led research initiative being
+              developed to generate, analyse and share knowledge
+              that informs humanitarian action, peacebuilding
+              and sustainable development.
+            </p>
+
+            <div className="mt-9 flex flex-wrap gap-3">
+
+              <Link
+                to="/research"
+                className="inline-flex min-h-12 items-center gap-3 bg-[#16804A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#11683C]"
+              >
+                Explore our research
+                <span aria-hidden="true">→</span>
+              </Link>
+
+              <Link
+                to="/contact"
+                className="inline-flex min-h-12 items-center border border-white/60 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/15"
+              >
+                Connect with SSHRC
+              </Link>
+
+            </div>
+
+          </div>
+        </Reveal>
+
+      </div>
+
+      <div className="absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-[#07558B] via-[#16804A] to-[#E5A323]" />
+
+    </section>
   )
 }
 
-function SimpleRuledSheet({ label, title, body, note, accent = '#07558B' }) {
+// ======================================================
+// WHO WE ARE
+// ======================================================
+
+function InstitutionalProfile() {
   return (
-    <article
-      className="relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-7 shadow-sm transition-shadow duration-200 hover:shadow-md sm:p-9"
-      style={{
-        backgroundImage:
-          'repeating-linear-gradient(to bottom, transparent 0px, transparent 39px, rgba(7, 56, 88, 0.045) 39px, rgba(7, 56, 88, 0.045) 40px)',
-      }}
-    >
+    <section className="bg-white">
+
+      <div className="mx-auto grid max-w-[1320px] gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[1.35fr_0.65fr] lg:items-center lg:px-12 lg:py-20">
+
+        <Reveal>
+          <div>
+
+            <p className="text-xs font-bold uppercase tracking-[0.19em] text-[#23845B]">
+              Who we are
+            </p>
+
+            <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight text-[#123B52] sm:text-4xl">
+              Building a stronger culture of research and evidence in South Sudan.
+            </h2>
+
+            <p className="mt-6 text-base leading-8 text-slate-600">
+              South Sudan faces complex and interconnected humanitarian,
+              political, social and environmental challenges. Understanding
+              these realities requires credible research, reliable
+              information and meaningful engagement with the communities
+              experiencing them.
+            </p>
+
+            <p className="mt-5 text-base leading-8 text-slate-600">
+              The South Sudan Humanitarian Research Centre is being
+              developed as a locally grounded research institution
+              committed to addressing these knowledge needs. Its
+              approach places South Sudanese perspectives, responsible
+              research and evidence-based analysis at the centre
+              of knowledge production.
+            </p>
+
+            <p className="mt-5 text-base leading-8 text-slate-600">
+              Through research, publications, data resources, learning
+              initiatives and partnerships, SSHRC seeks to contribute
+              to a stronger national research environment and make
+              relevant knowledge more accessible to communities,
+              institutions and development partners.
+            </p>
+
+            <Link
+              to="/research"
+              className="mt-7 inline-flex items-center gap-3 text-sm font-bold text-[#07558B] transition hover:text-[#16804A]"
+            >
+              Discover our research priorities
+              <span aria-hidden="true">→</span>
+            </Link>
+
+          </div>
+        </Reveal>
+
+        <Reveal delay={0.1}>
+          <div className="border border-slate-200 bg-[#F4F7F9] p-7 sm:p-9">
+
+            <div className="border-b border-slate-200 pb-5">
+
+              <img
+                src="/logo/sshrc-logo.jpg"
+                alt="South Sudan Humanitarian Research Centre logo"
+                className="h-24 w-auto max-w-full object-contain"
+              />
+
+              <h3 className="mt-5 font-serif text-xl font-semibold text-[#123B52]">
+                Institutional profile
+              </h3>
+
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                Research, evidence and knowledge for South Sudan.
+              </p>
+
+            </div>
+
+            <dl className="divide-y divide-slate-200">
+
+              {INSTITUTIONAL_FACTS.map((fact) => (
+                <div
+                  key={fact.label}
+                  className="py-4"
+                >
+
+                  <dt className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                    {fact.label}
+                  </dt>
+
+                  <dd className="mt-1.5 text-sm font-semibold leading-6 text-[#123B52]">
+                    {fact.value}
+                  </dd>
+
+                </div>
+              ))}
+
+            </dl>
+
+          </div>
+        </Reveal>
+
+      </div>
+
+    </section>
+  )
+}
+
+// ======================================================
+// VISION AND MISSION
+// ======================================================
+
+function VisionMission() {
+  return (
+    <section className="bg-[#F3F6F7]">
+
+      <div className="mx-auto max-w-[1320px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
+
+        <Reveal>
+          <SectionHeading
+            eyebrow="Our purpose"
+            title="A clear direction. A shared commitment."
+            description="Our vision and mission define the future we seek to contribute to and the work through which we intend to achieve it."
+          />
+        </Reveal>
+
+        <div className="grid gap-6 md:grid-cols-2">
+
+          <Reveal>
+            <article className="h-full border-t-4 border-[#07558B] bg-white p-7 shadow-sm sm:p-9">
+
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#07558B]">
+                Our vision
+              </p>
+
+              <h3 className="mt-5 font-serif text-2xl font-semibold text-[#123B52]">
+                The future we seek
+              </h3>
+
+              <p className="mt-5 text-lg leading-9 text-slate-700">
+                A peaceful, informed and resilient South Sudan where
+                decisions affecting communities are guided by credible
+                evidence, local knowledge and a commitment to
+                sustainable development.
+              </p>
+
+              <div className="mt-8 border-t border-slate-200 pt-5">
+                <p className="text-sm leading-7 text-slate-500">
+                  A future in which research contributes meaningfully
+                  to public understanding, effective institutions
+                  and improved community wellbeing.
+                </p>
+              </div>
+
+            </article>
+          </Reveal>
+
+          <Reveal delay={0.1}>
+            <article className="h-full border-t-4 border-[#16804A] bg-white p-7 shadow-sm sm:p-9">
+
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#16804A]">
+                Our mission
+              </p>
+
+              <h3 className="mt-5 font-serif text-2xl font-semibold text-[#123B52]">
+                What we are committed to doing
+              </h3>
+
+              <p className="mt-5 text-lg leading-9 text-slate-700">
+                To generate, analyse and communicate reliable,
+                locally grounded research that strengthens
+                humanitarian understanding, supports peacebuilding
+                and informs sustainable development in South Sudan.
+              </p>
+
+              <div className="mt-8 border-t border-slate-200 pt-5">
+                <p className="text-sm leading-7 text-slate-500">
+                  We seek to achieve this through ethical research,
+                  collaboration, accessible publications and
+                  evidence-informed knowledge sharing.
+                </p>
+              </div>
+
+            </article>
+          </Reveal>
+
+        </div>
+
+        <Reveal delay={0.15}>
+          <div className="mt-6 border border-slate-200 bg-white p-6 sm:p-8">
+
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#23845B]">
+              Our institutional mandate
+            </p>
+
+            <p className="mt-3 max-w-5xl text-base leading-8 text-slate-700">
+              To advance independent and responsible research,
+              strengthen local knowledge production, promote
+              access to reliable information and support the
+              application of evidence in humanitarian,
+              governance, peacebuilding and development practice.
+            </p>
+
+          </div>
+        </Reveal>
+
+      </div>
+
+    </section>
+  )
+}
+
+// ======================================================
+// CORE VALUES
+// ======================================================
+
+function CoreValues() {
+  return (
+    <section className="bg-white">
+
+      <div className="mx-auto max-w-[1320px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
+
+        <Reveal>
+          <SectionHeading
+            eyebrow="Our guiding principles"
+            title="The values behind our work"
+            description="Our institutional principles shape how we conduct research, engage communities, work with partners and communicate evidence."
+          />
+        </Reveal>
+
+        <StaggerContainer className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+
+          {CORE_VALUES.map((value) => (
+            <StaggerItem key={value.number}>
+
+              <article className="group flex h-full flex-col border border-slate-200 border-t-2 border-t-[#16804A] bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-[#07558B]/40 hover:shadow-lg">
+
+                <span className="font-mono text-sm font-bold text-[#C18A20]">
+                  {value.number}
+                </span>
+
+                <h3 className="mt-5 font-serif text-xl font-semibold leading-snug text-[#123B52]">
+                  {value.title}
+                </h3>
+
+                <p className="mt-3 text-sm leading-7 text-slate-600">
+                  {value.description}
+                </p>
+
+                <div className="mt-auto flex items-center gap-2 pt-6">
+                  <span className="h-1 w-8 bg-[#16804A] transition-all group-hover:w-12" />
+                </div>
+
+              </article>
+
+            </StaggerItem>
+          ))}
+
+        </StaggerContainer>
+
+      </div>
+
+    </section>
+  )
+}
+
+// ======================================================
+// STRATEGIC PRIORITIES
+// ======================================================
+
+function StrategicPriorities() {
+  return (
+    <section className="bg-[#F3F6F7]">
+
+      <div className="mx-auto max-w-[1320px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
+
+        <Reveal>
+          <SectionHeading
+            eyebrow="Strategic direction · 2027–2031"
+            title="Four interconnected areas of focus"
+            description="SSHRC's strategic direction brings together humanitarian research, peace and governance, environmental understanding and the development of local research capacity."
+          />
+        </Reveal>
+
+        <div className="grid gap-6 md:grid-cols-2">
+
+          {STRATEGIC_PRIORITIES.map((priority) => (
+            <Reveal key={priority.number}>
+
+              <article className="flex h-full flex-col border border-slate-200 bg-white p-7 transition duration-300 hover:shadow-md sm:p-8">
+
+                <div className="flex items-center justify-between gap-4">
+
+                  <span className="font-mono text-sm font-bold text-slate-400">
+                    PRIORITY {priority.number}
+                  </span>
+
+                  <span
+                    className="h-1 w-12"
+                    style={{ backgroundColor: priority.color }}
+                  />
+
+                </div>
+
+                <h3 className="mt-6 font-serif text-2xl font-semibold leading-tight text-[#123B52]">
+                  {priority.title}
+                </h3>
+
+                <p className="mt-4 flex-1 text-sm leading-7 text-slate-600">
+                  {priority.description}
+                </p>
+
+                <div className="mt-6 flex flex-wrap gap-2">
+
+                  {priority.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="border border-slate-200 bg-[#F7F9FA] px-3 py-1.5 text-[11px] font-semibold text-slate-600"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+
+                </div>
+
+              </article>
+
+            </Reveal>
+          ))}
+
+        </div>
+
+        <Reveal>
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-5 border border-slate-200 bg-white p-6 sm:p-8">
+
+            <div className="max-w-2xl">
+              <p className="text-xs font-bold uppercase tracking-[0.17em] text-[#23845B]">
+                Explore our work
+              </p>
+
+              <h3 className="mt-2 font-serif text-xl font-semibold text-[#123B52]">
+                Discover how these priorities inform our research.
+              </h3>
+            </div>
+
+            <Link
+              to="/research"
+              className="inline-flex items-center gap-3 bg-[#123B52] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#07558B]"
+            >
+              Explore research
+              <span aria-hidden="true">→</span>
+            </Link>
+
+          </div>
+        </Reveal>
+
+      </div>
+
+    </section>
+  )
+}
+
+// ======================================================
+// FLAGSHIP OUTPUTS
+// ======================================================
+
+function FlagshipOutputs() {
+  return (
+    <section className="bg-white">
+
+      <div className="mx-auto max-w-[1320px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
+
+        <Reveal>
+          <SectionHeading
+            eyebrow="Planned knowledge products"
+            title="Building a lasting body of South Sudanese research"
+            description="The following publications and platforms form part of SSHRC's proposed 2027–2031 programme of knowledge production. Their development and publication will progress as institutional capacity and resources permit."
+          />
+        </Reveal>
+
+        <div className="border-t border-slate-200">
+
+          {FLAGSHIP_OUTPUTS.map((output) => (
+            <Reveal key={output.number}>
+
+              <article className="grid gap-4 border-b border-slate-200 py-7 md:grid-cols-[70px_1fr_160px] md:items-start md:gap-8">
+
+                <span className="font-serif text-2xl font-semibold text-[#C18A20]">
+                  {output.number}
+                </span>
+
+                <div>
+
+                  <h3 className="font-serif text-xl font-semibold leading-snug text-[#123B52] sm:text-2xl">
+                    {output.title}
+                  </h3>
+
+                  <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600">
+                    {output.description}
+                  </p>
+
+                </div>
+
+                <span className="w-fit border border-[#07558B]/15 bg-[#F3F6F7] px-3 py-2 text-xs font-bold text-[#07558B] md:justify-self-end">
+                  {output.frequency}
+                </span>
+
+              </article>
+
+            </Reveal>
+          ))}
+
+        </div>
+
+        <Reveal>
+          <div className="mt-8">
+            <Link
+              to="/publications"
+              className="inline-flex items-center gap-3 text-sm font-bold text-[#07558B] transition hover:text-[#16804A]"
+            >
+              Explore publications and resources
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </Reveal>
+
+      </div>
+
+    </section>
+  )
+}
+
+// ======================================================
+// COLLABORATION SECTION
+// ======================================================
+
+function CollaborationSection() {
+  return (
+    <section className="relative isolate overflow-hidden bg-[#092C42] text-white">
+
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-1.5"
-        style={{ backgroundColor: accent }}
+        className="absolute -right-24 -top-32 -z-10 h-96 w-96 rounded-full border border-white/[0.08]"
       />
 
-      <div>
-        <div className="flex items-center gap-2.5 border-b border-slate-200/80 pb-3.5">
-          <span
-            className="h-2.5 w-2.5 rounded-full"
-            style={{ backgroundColor: accent }}
-          />
-          <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
-            {label}
-          </span>
+      <div className="mx-auto flex max-w-[1320px] flex-col gap-8 px-5 py-16 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-12 lg:py-20">
+
+        <div className="max-w-3xl">
+
+          <p className="text-xs font-bold uppercase tracking-[0.19em] text-[#F4D58A]">
+            Partnerships and collaboration
+          </p>
+
+          <h2 className="mt-4 font-serif text-3xl font-semibold leading-tight !text-white sm:text-4xl">
+            Advancing knowledge through collective effort.
+          </h2>
+
+          <p className="mt-5 max-w-2xl text-base leading-8 !text-white/85">
+            We welcome engagement with researchers, universities,
+            humanitarian organisations, public institutions,
+            civil society and communities interested in advancing
+            locally grounded research and evidence in South Sudan.
+          </p>
+
         </div>
 
-        <h2 className="mt-5 font-editorial text-3xl font-bold tracking-tight text-[#073858]">
-          {title}
-        </h2>
+        <div className="flex shrink-0 flex-wrap gap-3">
 
-        <p className="mt-4 font-editorial text-xl font-medium leading-9 text-[#073858] sm:text-2xl">
-          {body}
-        </p>
-      </div>
+          <Link
+            to="/team"
+            className="inline-flex min-h-12 items-center justify-center border border-white/50 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+          >
+            Meet our team
+          </Link>
 
-      <p className="mt-6 border-t border-slate-100 pt-4 text-sm leading-7 text-slate-600">
-        {note}
-      </p>
-    </article>
-  )
-}
+          <Link
+            to="/contact"
+            className="inline-flex min-h-12 items-center justify-center gap-3 bg-[#16804A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#11683C]"
+          >
+            Contact SSHRC
+            <span aria-hidden="true">→</span>
+          </Link>
 
-function CoreValueCard({ val }) {
-  return (
-    <article className="group flex h-full flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#07558B]/40 hover:shadow-md">
-      <div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#073858]/[0.08] font-mono text-xs font-bold text-[#073858] transition-colors group-hover:bg-[#073858] group-hover:text-white">
-            {val.code}
-          </span>
-          <span
-            aria-hidden="true"
-            className="h-1.5 w-8 rounded-full bg-[#E5A323]/60 transition-all group-hover:w-12 group-hover:bg-[#16804A]"
-          />
         </div>
 
-        <h3 className="mt-5 font-editorial text-[22px] font-bold leading-snug text-[#073858]">
-          {val.title}
-        </h3>
-        <p className="mt-2.5 text-[15px] leading-7 text-slate-600">
-          {val.note}
-        </p>
       </div>
-    </article>
+
+    </section>
   )
 }
 
 // ======================================================
-// ABOUT PAGE
+// MAIN ABOUT PAGE
 // ======================================================
 
 function About() {
-  const [logoSrc, setLogoSrc] = useState('/logo/sshrc-logo.png')
-  const [logoFailed, setLogoFailed] = useState(false)
-  const [heroImgFailed, setHeroImgFailed] = useState(false)
-
-  const handleLogoError = () => {
-    if (logoSrc !== '/logo/sshrc-logo.jpg') {
-      setLogoSrc('/logo/sshrc-logo.jpg')
-    } else {
-      setLogoFailed(true)
-    }
-  }
-
   return (
     <MotionConfig reducedMotion="user">
-      <main className="bg-white text-[#073858]">
-        <ReadingProgressRule />
 
-        {/* 01. Hero + Brief SSHRC Intro */}
-        <section className="relative overflow-hidden bg-[#05243A] text-white">
-          {!heroImgFailed && (
-            <img
-              src="/images/hero/slide-1-field.jpg"
-              alt="Field consultation and evidence dialogue in South Sudan"
-              onError={() => setHeroImgFailed(true)}
-              className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
-            />
-          )}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#041D30]/95 via-[#073858]/85 to-[#041D30]/75"
-          />
+      <main className="bg-white text-[#123B52]">
 
-          <div className="relative z-10 mx-auto grid max-w-[1280px] items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1.18fr_0.82fr] lg:px-10 lg:py-20">
-            <Reveal>
-              <div>
-                <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-[#041D30]/75 px-4 py-1.5 backdrop-blur-xs">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#E5A323]" />
-                  <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-white">
-                    About SSHRC · 2027–2031
-                  </span>
-                </div>
+        <SEO
+          title="About SSHRC | South Sudan Humanitarian Research Centre"
+          description="Learn about the South Sudan Humanitarian Research Centre, its vision, mission, institutional values and strategic priorities for humanitarian research, peacebuilding, governance and sustainable development."
+          canonical="https://www.sshrc-ss.org/about"
+          keywords="About SSHRC, South Sudan Humanitarian Research Centre, South Sudan research institution, humanitarian research South Sudan, peacebuilding research, governance research, climate resilience South Sudan, local research and development"
+        />
 
-                <h1 className="mt-5 font-editorial text-4xl font-bold leading-[1.06] tracking-tight text-white sm:text-5xl lg:text-[56px]">
-                  Research that listens.{' '}
-                  <span className="text-[#F8D37D]">Facts that help.</span>
-                </h1>
-                <BrushUnderline color="#E5A323" className="mt-3 h-3 w-40" />
+        <AboutHero />
 
-                <p className="mt-5 max-w-2xl text-base leading-8 text-slate-100 sm:text-lg">
-                  The South Sudan Humanitarian Research Centre (SSHRC) is a
-                  proposed South Sudanese-led, non-profit research center. We
-                  gather honest facts from communities and turn them into clear
-                  ideas for aid, peace, and growth.
-                </p>
+        <InstitutionalProfile />
 
-                <div className="mt-8 flex flex-wrap gap-3.5">
-                  <Link
-                    to="/team"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#16804A] px-6 py-3.5 text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#136E3F]"
-                  >
-                    Meet Our Team <span aria-hidden="true">→</span>
-                  </Link>
-                  <Link
-                    to="/research"
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-[#041D30]/70 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#041D30]"
-                  >
-                    See Research Topics
-                  </Link>
-                </div>
+        <VisionMission />
 
-                <dl className="mt-9 grid max-w-xl grid-cols-3 gap-3 border-t border-white/15 pt-5">
-                  {HERO_PILLARS.map((pillar) => (
-                    <div key={pillar.label}>
-                      <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-300">
-                        {pillar.label}
-                      </dt>
-                      <dd className="mt-1 text-xs font-semibold text-white sm:text-sm">
-                        {pillar.value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            </Reveal>
+        <CoreValues />
 
-            <Reveal delay={0.1}>
-              <div className="rounded-3xl border border-white/25 bg-white p-6 text-[#073858] shadow-2xl sm:p-7">
-                <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="flex h-13 w-18 items-center justify-center rounded-xl border border-slate-200/80 bg-[#F8FBFE] p-2">
-                      {!logoFailed ? (
-                        <img
-                          src={logoSrc}
-                          alt="SSHRC logo"
-                          onError={handleLogoError}
-                          className="max-h-full w-auto object-contain"
-                        />
-                      ) : (
-                        <span className="font-editorial text-sm font-bold text-[#07558B]">
-                          SSHRC
-                        </span>
-                      )}
-                    </div>
-                    <div>
-                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
-                        Quick Facts
-                      </p>
-                      <p className="font-editorial text-xl font-bold text-[#073858]">
-                        Founding Draft
-                      </p>
-                    </div>
-                  </div>
-                  <span className="rounded-full border border-[#E5A323]/40 bg-[#FFFBEB] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#925E00]">
-                    Draft
-                  </span>
-                </div>
+        <StrategicPriorities />
 
-                <dl className="mt-4 divide-y divide-slate-100 text-xs sm:text-sm">
-                  {DOCUMENT_META.map((row) => (
-                    <div
-                      key={row.label}
-                      className="flex flex-col gap-1 py-3 first:pt-1 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
-                    >
-                      <dt className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                        {row.label}
-                      </dt>
-                      <dd className="font-semibold text-[#073858] sm:text-right">
-                        {row.value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            </Reveal>
-          </div>
-        </section>
+        <FlagshipOutputs />
 
-        {/* 02. Vision & Mission on Ruled Paper */}
-        <section className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
-          <div className="mb-10 max-w-2xl">
-            <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
-              Purpose &amp; Mandate
-            </p>
-            <h2 className="mt-1.5 font-editorial text-3xl font-bold text-[#073858] sm:text-4xl">
-              Grounded in South Sudan&apos;s realities
-            </h2>
-          </div>
+        <CollaborationSection />
 
-          <div className="grid gap-8 md:grid-cols-2">
-            <Reveal>
-              <SimpleRuledSheet
-                label="Vision"
-                accent="#07558B"
-                title="What We Hope to See"
-                body="A peaceful, strong, and growing South Sudan where aid and development choices use trusted local facts."
-                note="Local people should help shape research—not just carry out outside plans."
-              />
-            </Reveal>
-
-            <Reveal delay={0.1}>
-              <SimpleRuledSheet
-                label="Mission"
-                accent="#16804A"
-                title="What We Do Every Day"
-                body="Gather, build, and share local facts that help improve aid, peace, fair leadership, and lasting jobs in South Sudan."
-                note="We connect real life in towns and counties with smart policy and action."
-              />
-            </Reveal>
-          </div>
-        </section>
-
-        {/* 03. Core Values */}
-        <section className="border-y border-slate-200 bg-[#F4F7F9]">
-          <div className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
-            <Reveal>
-              <div className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/80 pb-6">
-                <div className="max-w-2xl">
-                  <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
-                    Core Values
-                  </p>
-                  <h2 className="mt-1.5 font-editorial text-4xl font-bold text-[#073858] sm:text-5xl">
-                    Rules We Live By
-                  </h2>
-                  <p className="mt-2.5 text-base leading-7 text-slate-600 sm:text-lg">
-                    Eight simple promises that guide how we work and partner.
-                  </p>
-                </div>
-                <span className="rounded-full border border-slate-300 bg-white px-4 py-1.5 font-mono text-xs font-bold text-[#073858] shadow-2xs">
-                  8 core values
-                </span>
-              </div>
-            </Reveal>
-
-            <StaggerContainer className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {CORE_VALUES.map((val) => (
-                <StaggerItem key={val.code}>
-                  <CoreValueCard val={val} />
-                </StaggerItem>
-              ))}
-            </StaggerContainer>
-          </div>
-        </section>
-
-        {/* 04. Flagship Reports Timeline */}
-        <section className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
-          <Reveal>
-            <div className="mb-12 max-w-3xl">
-              <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
-                Flagship Reports
-              </p>
-              <h2 className="mt-1.5 font-editorial text-4xl font-bold text-[#073858] sm:text-5xl">
-                Our Planned Report Timeline
-              </h2>
-              <p className="mt-2.5 text-base leading-7 text-slate-600 sm:text-lg">
-                Key reports and tools we plan to release as SSHRC grows.
-              </p>
-            </div>
-          </Reveal>
-
-          <div className="relative border-l-2 border-slate-200 pl-6 sm:pl-10">
-            <div className="space-y-5">
-              {FLAGSHIP_TIMELINE.map((item, idx) => (
-                <div key={item.title} className="relative">
-                  <span
-                    aria-hidden="true"
-                    className="absolute -left-[33px] top-6 flex h-4 w-4 items-center justify-center rounded-full border-4 border-white bg-[#073858] ring-2 ring-[#07558B]/20 sm:-left-[49px]"
-                  />
-
-                  <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs transition-all hover:border-[#07558B]/40 hover:shadow-sm sm:p-6">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-baseline gap-3">
-                        <span className="font-mono text-xs font-bold text-slate-400">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <h3 className="font-editorial text-xl font-bold text-[#073858] sm:text-2xl">
-                          {item.title}
-                        </h3>
-                      </div>
-                      <span className="w-fit shrink-0 rounded-full border border-[#07558B]/15 bg-[#EEF5F9] px-3.5 py-1 font-mono text-xs font-bold text-[#073858]">
-                        {item.cadence}
-                      </span>
-                    </div>
-                    <p className="mt-2.5 text-base leading-7 text-slate-600 sm:pl-7">
-                      {item.detail}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 05. Polished Get In Touch Section */}
-        <section className="border-t border-slate-200 bg-[#05243A] text-white">
-          <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-5 py-14 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-10">
-            <div className="max-w-2xl">
-              <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#F8D37D]">
-                Get In Touch
-              </p>
-              <h2 className="mt-1.5 font-editorial text-3xl font-bold text-white">
-                Want to talk or partner with us?
-              </h2>
-              <p className="mt-2 text-base leading-7 text-slate-200">
-                SSHRC is still in its founding consultation stage. We welcome
-                ideas from researchers, universities, local groups, and
-                partners.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <Link
-                to="/team"
-                className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/35 bg-white/10 px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-white/20"
-              >
-                View Team
-              </Link>
-              <Link
-                to="/contact#enquiry-form"
-                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#E5A323] px-6 py-3.5 text-sm font-bold text-[#05243A] transition-colors hover:bg-[#F8D37D]"
-              >
-                Send a Message <span aria-hidden="true">→</span>
-              </Link>
-            </div>
-          </div>
-        </section>
       </main>
+
     </MotionConfig>
   )
 }

@@ -1,19 +1,27 @@
+
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MotionConfig, motion, useScroll, useSpring } from 'motion/react'
+import {
+  MotionConfig,
+  motion,
+  useScroll,
+  useSpring,
+} from 'motion/react'
 
-import Reveal from '../components/animations/Reveal'
-import StaggerContainer from '../components/animations/StaggerContainer'
-import StaggerItem from '../components/animations/StaggerItem'
 import * as contentService from '../services/content'
 import { supabase } from '../services/supabase'
 
-// ======================================================
-// STATIC CHROME (FILTERS & DASHBOARD-READY FALLBACKS)
-// ======================================================
+const COLORS = {
+  navy: '#092C42',
+  blue: '#07558B',
+  green: '#16804A',
+  red: '#C81920',
+  gold: '#E5A323',
+  light: '#F4F7F9',
+}
 
 const THEME_TABS = [
-  { id: 'all', label: 'All Themes' },
+  { id: 'all', label: 'All themes' },
   { id: 'humanitarian', label: 'Humanitarian & Protection' },
   { id: 'peace', label: 'Peace & Cohesion' },
   { id: 'governance', label: 'Governance & Rights' },
@@ -22,8 +30,8 @@ const THEME_TABS = [
   { id: 'digital', label: 'Digital Society & AI' },
 ]
 
-// Clearly marked as reference coordinates until live records are published
-// from the SSHRC dashboard (`flood_hotspots` / `observatory_datasets`).
+// These are illustrative reference locations, not verified live
+// flood observations. Live dashboard records replace them when available.
 const REFERENCE_FLOOD_ZONES = [
   {
     id: 'rubkona-bentiu',
@@ -69,35 +77,9 @@ const REFERENCE_FLOOD_ZONES = [
   },
 ]
 
-// ======================================================
-// SHARED ACCENTS & HELPERS
-// ======================================================
-
-function BrushUnderline({ color = '#E5A323', className = 'w-28 h-2.5' }) {
-  return (
-    <svg
-      viewBox="0 0 180 18"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-      preserveAspectRatio="none"
-    >
-      <motion.path
-        d="M3 12.5C42 5.2 94 3.4 177 8.8"
-        stroke={color}
-        strokeWidth="4.2"
-        strokeLinecap="round"
-        initial={{ pathLength: 0, opacity: 0.4 }}
-        whileInView={{ pathLength: 1, opacity: 0.92 }}
-        viewport={{ once: true, amount: 0.6 }}
-        transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-      />
-    </svg>
-  )
-}
-
 function ReadingProgressRule() {
   const { scrollYProgress } = useScroll()
+
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 220,
     damping: 30,
@@ -108,24 +90,18 @@ function ReadingProgressRule() {
     <motion.div
       aria-hidden="true"
       style={{ scaleX }}
-      className="fixed left-0 right-0 top-0 z-50 h-[3px] origin-left bg-gradient-to-r from-[#07558B] via-[#16804A] to-[#E5A323]"
+      className="fixed left-0 right-0 top-0 z-[100] h-[3px] origin-left bg-[#C81920]"
     />
-  )
-}
-
-function StatusPill({ children = 'Progressive Rollout · 2027+' }) {
-  return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-[#E5A323]/40 bg-[#FFFBEB] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#925E00]">
-      <span className="h-1.5 w-1.5 rounded-full bg-[#E5A323]" />
-      {children}
-    </span>
   )
 }
 
 function formatDate(value) {
   if (!value) return null
+
   const date = new Date(value)
+
   if (Number.isNaN(date.getTime())) return null
+
   return date.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
@@ -134,9 +110,13 @@ function formatDate(value) {
 }
 
 function formatCoords(lat, lng) {
-  if (typeof lat !== 'number' || typeof lng !== 'number') return 'Pending'
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return 'Coordinates pending'
+  }
+
   const latDir = lat >= 0 ? 'N' : 'S'
   const lngDir = lng >= 0 ? 'E' : 'W'
+
   return `${Math.abs(lat).toFixed(4)}° ${latDir}, ${Math.abs(lng).toFixed(4)}° ${lngDir}`
 }
 
@@ -148,22 +128,33 @@ function extractCounty(row, fallbackCounty = '') {
     row.admin2_name ||
     row.district ||
     row.locality
-  if (direct && String(direct).trim()) return String(direct).trim()
+
+  if (direct && String(direct).trim()) {
+    return String(direct).trim()
+  }
 
   const coverage = String(
     row.geographic_coverage || row.coverage || row.location || ''
   ).trim()
+
   if (coverage) {
     const countyMatch = coverage.match(/([A-Za-z\s'-]+\s+County)/i)
-    if (countyMatch?.[1]) return countyMatch[1].trim()
+
+    if (countyMatch?.[1]) {
+      return countyMatch[1].trim()
+    }
   }
 
   const label = String(row.name || row.title || '').trim()
+
   if (label) {
     const match = label.match(
       /\b(Rubkona|Fangak|Ayod|Bor South|Twic East|Leer|Mayendit|Panyijiar|Koch|Pariang|Uror|Akobo|Nyirol|Duk)\b/i
     )
-    if (match?.[1]) return `${match[1].trim()} County`
+
+    if (match?.[1]) {
+      return `${match[1].trim()} County`
+    }
   }
 
   return fallbackCounty || ''
@@ -171,11 +162,17 @@ function extractCounty(row, fallbackCounty = '') {
 
 function projectToGrid(lat, lng, fallbackX, fallbackY) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-    return { gridX: fallbackX, gridY: fallbackY }
+    return {
+      gridX: fallbackX,
+      gridY: fallbackY,
+    }
   }
-  // Approximate bounding box for South Sudan (lng 23.5..36.0, lat 3.4..12.3)
+
+  // Approximate bounding box for South Sudan.
+  // This is a visual locator, not a geographic boundary map.
   const x = ((lng - 23.5) / (36.0 - 23.5)) * 74 + 14
   const y = 92 - ((lat - 3.4) / (12.3 - 3.4)) * 80
+
   return {
     gridX: Math.max(12, Math.min(88, Number(x.toFixed(1)))),
     gridY: Math.max(14, Math.min(90, Number(y.toFixed(1)))),
@@ -183,40 +180,70 @@ function projectToGrid(lat, lng, fallbackX, fallbackY) {
 }
 
 function normalizeZones(rows) {
-  if (!Array.isArray(rows) || rows.length === 0) return REFERENCE_FLOOD_ZONES
-  return rows.map((row, idx) => {
-    const lat = Number(row.latitude ?? row.lat)
-    const lng = Number(row.longitude ?? row.lng)
-    const fallback = REFERENCE_FLOOD_ZONES[idx % REFERENCE_FLOOD_ZONES.length]
-    const hasCoords = Number.isFinite(lat) && Number.isFinite(lng)
-    const projected =
-      Number.isFinite(Number(row.grid_x)) && Number.isFinite(Number(row.grid_y))
-        ? { gridX: Number(row.grid_x), gridY: Number(row.grid_y) }
-        : hasCoords
-          ? projectToGrid(lat, lng, fallback.gridX, fallback.gridY)
-          : { gridX: fallback.gridX, gridY: fallback.gridY }
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return REFERENCE_FLOOD_ZONES
+  }
 
-    const county = extractCounty(row, fallback.county)
-    const state =
-      row.state ||
-      row.state_name ||
-      row.region ||
-      row.admin1 ||
-      row.geographic_coverage ||
-      row.coverage ||
-      'South Sudan'
+  return rows.map((row, index) => {
+    const fallback =
+      REFERENCE_FLOOD_ZONES[index % REFERENCE_FLOOD_ZONES.length]
+
+    const rawLat = row.latitude ?? row.lat
+    const rawLng = row.longitude ?? row.lng
+
+    const lat =
+      rawLat !== null && rawLat !== undefined && rawLat !== ''
+        ? Number(rawLat)
+        : NaN
+
+    const lng =
+      rawLng !== null && rawLng !== undefined && rawLng !== ''
+        ? Number(rawLng)
+        : NaN
+
+    const hasCoords = Number.isFinite(lat) && Number.isFinite(lng)
+
+    const hasGrid =
+      row.grid_x !== null &&
+      row.grid_x !== undefined &&
+      row.grid_y !== null &&
+      row.grid_y !== undefined &&
+      Number.isFinite(Number(row.grid_x)) &&
+      Number.isFinite(Number(row.grid_y))
+
+    const projected = hasGrid
+      ? {
+          gridX: Number(row.grid_x),
+          gridY: Number(row.grid_y),
+        }
+      : hasCoords
+        ? projectToGrid(lat, lng, fallback.gridX, fallback.gridY)
+        : {
+            gridX: fallback.gridX,
+            gridY: fallback.gridY,
+          }
 
     return {
-      id: row.id || row.slug || `zone-${idx}`,
+      id: row.id || row.slug || `zone-${index}`,
       name: row.name || row.title || fallback.name,
-      county,
-      state,
+      county: extractCounty(row, fallback.county),
+      state:
+        row.state ||
+        row.state_name ||
+        row.region ||
+        row.admin1 ||
+        row.geographic_coverage ||
+        row.coverage ||
+        'South Sudan',
       severity: row.severity || row.status || 'Watch',
-      lat: hasCoords ? lat : fallback.lat,
-      lng: hasCoords ? lng : fallback.lng,
+      lat: hasCoords ? lat : null,
+      lng: hasCoords ? lng : null,
       gridX: projected.gridX,
       gridY: projected.gridY,
-      summary: row.summary || row.description || fallback.summary,
+      summary:
+        row.summary ||
+        row.description ||
+        fallback.summary,
       sourceNote:
         row.source_note ||
         row.source ||
@@ -228,13 +255,21 @@ function normalizeZones(rows) {
 
 function normalizeDataset(row) {
   const coverage =
-    row.geographic_coverage || row.coverage || row.state || row.region || ''
-  const county = extractCounty(row, '')
+    row.geographic_coverage ||
+    row.coverage ||
+    row.state ||
+    row.region ||
+    ''
+
   return {
     ...row,
     coverage,
-    county,
-    resource_type: row.resource_type || row.type || row.format || 'Evidence Record',
+    county: extractCounty(row, ''),
+    resource_type:
+      row.resource_type ||
+      row.type ||
+      row.format ||
+      'Evidence Record',
   }
 }
 
@@ -242,29 +277,122 @@ async function queryPublishedTable(
   table,
   orderCandidates = ['published_at', 'created_at']
 ) {
-  for (const col of orderCandidates) {
-    const res = await supabase
+  for (const column of orderCandidates) {
+    const result = await supabase
       .from(table)
       .select('*')
       .eq('status', 'published')
-      .order(col, { ascending: false, nullsFirst: false })
-    if (!res.error) return res.data || []
+      .order(column, {
+        ascending: false,
+        nullsFirst: false,
+      })
+
+    if (!result.error) {
+      return result.data || []
+    }
   }
 
   const fallback = await supabase
     .from(table)
     .select('*')
     .eq('status', 'published')
-  if (fallback.error) throw fallback.error
+
+  if (fallback.error) {
+    throw fallback.error
+  }
+
   return fallback.data || []
 }
 
-// ======================================================
-// DYNAMIC OBSERVATORY CARDS
-// ======================================================
+function matchesTheme(item, selectedTab) {
+  if (selectedTab === 'all') return true
 
-function ThemeExplorerCard({ theme, index, selected, onSelect }) {
-  const code = theme.code || String(index + 1).padStart(2, '0')
+  const key = [
+    item.slug,
+    item.id,
+    item.title,
+    item.theme_slug,
+    item.theme,
+    item.category,
+    item.short_title,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+
+  return key.includes(selectedTab)
+}
+
+function SectionEyebrow({ children, light = false }) {
+  return (
+    <p
+      className={`text-[11px] font-bold uppercase tracking-[0.2em] ${
+        light ? 'text-[#E5A323]' : 'text-[#C81920]'
+      }`}
+    >
+      {children}
+    </p>
+  )
+}
+
+function StatusLabel({ children = 'Progressive rollout' }) {
+  return (
+    <span className="inline-flex items-center gap-2 border border-[#E5A323]/40 bg-[#FFFBEB] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#825600]">
+      <span className="h-1.5 w-1.5 rounded-full bg-[#E5A323]" />
+      {children}
+    </span>
+  )
+}
+
+function SectionHeading({
+  eyebrow,
+  title,
+  description,
+  action,
+}) {
+  return (
+    <div className="mb-8 flex flex-col justify-between gap-5 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
+      <div className="max-w-3xl">
+        <SectionEyebrow>{eyebrow}</SectionEyebrow>
+
+        <h2 className="mt-2 font-serif text-3xl font-bold leading-tight tracking-tight text-[#092C42] sm:text-4xl">
+          {title}
+        </h2>
+
+        {description && (
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
+            {description}
+          </p>
+        )}
+      </div>
+
+      {action}
+    </div>
+  )
+}
+
+function StatItem({ value, label }) {
+  return (
+    <div className="border-l border-white/20 pl-4 first:border-l-0 first:pl-0 sm:pl-6">
+      <p className="font-serif text-3xl font-bold text-white sm:text-4xl">
+        {value}
+      </p>
+      <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/60">
+        {label}
+      </p>
+    </div>
+  )
+}
+
+function ThemeExplorerCard({
+  theme,
+  index,
+  selected,
+  onSelect,
+}) {
+  const code =
+    theme.code || String(index + 1).padStart(2, '0')
+
   const questions = Array.isArray(theme.questions)
     ? theme.questions
     : Array.isArray(theme.topics)
@@ -273,52 +401,57 @@ function ThemeExplorerCard({ theme, index, selected, onSelect }) {
 
   return (
     <article
-      className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border bg-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+      className={`group flex h-full flex-col border bg-white transition-all duration-200 hover:-translate-y-1 hover:shadow-lg ${
         selected
-          ? 'border-[#07558B] ring-2 ring-[#07558B]/15'
-          : 'border-slate-200'
+          ? 'border-[#07558B] ring-1 ring-[#07558B]/30'
+          : 'border-slate-200 hover:border-slate-300'
       }`}
     >
       <button
         type="button"
         onClick={() => onSelect(theme)}
-        className="flex h-full flex-col justify-between p-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#07558B] focus-visible:ring-inset"
+        aria-pressed={selected}
+        className="flex h-full flex-col p-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#07558B] focus-visible:ring-inset"
       >
-        <div>
-          <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em]">
-            <span className="text-[#07558B]">Theme {code}</span>
-            <span className="text-slate-400">{theme.status || 'Agenda'}</span>
-          </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#C81920]">
+            Theme {code}
+          </span>
 
-          <h3 className="mt-3 font-editorial text-xl font-bold text-[#073858] group-hover:text-[#07558B]">
-            {theme.title}
-          </h3>
-
-          {(theme.summary || theme.description) && (
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              {theme.summary || theme.description}
-            </p>
-          )}
-
-          {questions.length > 0 && (
-            <ul className="mt-4 space-y-1.5 border-t border-slate-100 pt-3.5 text-xs text-slate-600">
-              {questions.slice(0, 4).map((q) => (
-                <li key={q} className="flex items-start gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#07558B]"
-                  />
-                  <span>{q}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            {theme.status || 'Research agenda'}
+          </span>
         </div>
 
-        <div className="mt-5 flex w-full items-center justify-between border-t border-slate-100 pt-3 font-mono text-[10px] font-bold uppercase tracking-wider text-[#07558B]">
-          <span>{theme.short_title || 'Framework'}</span>
-          <span className="group-hover:text-[#16804A]">
-            {selected ? 'Active brief' : 'Inspect theme →'}
+        <h3 className="mt-5 font-serif text-xl font-bold leading-snug text-[#092C42] transition-colors group-hover:text-[#07558B]">
+          {theme.title}
+        </h3>
+
+        {(theme.summary || theme.description) && (
+          <p className="mt-3 text-sm leading-7 text-slate-600">
+            {theme.summary || theme.description}
+          </p>
+        )}
+
+        {questions.length > 0 && (
+          <ul className="mt-5 space-y-2 border-t border-slate-100 pt-4">
+            {questions.slice(0, 4).map((question, questionIndex) => (
+              <li
+                key={`${questionIndex}-${question}`}
+                className="flex items-start gap-2 text-xs leading-5 text-slate-600"
+              >
+                <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#07558B]" />
+                {question}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-100 pt-5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#07558B]">
+          <span>{theme.short_title || 'Research framework'}</span>
+
+          <span className="transition-colors group-hover:text-[#C81920]">
+            {selected ? 'Selected' : 'Explore →'}
           </span>
         </div>
       </button>
@@ -327,65 +460,83 @@ function ThemeExplorerCard({ theme, index, selected, onSelect }) {
 }
 
 function DatasetCard({ entry }) {
-  const href = entry.file_url || entry.dataset_url || entry.external_url
+  const href =
+    entry.file_url ||
+    entry.dataset_url ||
+    entry.external_url
+
   const dateLabel = formatDate(
-    entry.published_at || entry.updated_at || entry.created_at
+    entry.published_at ||
+    entry.updated_at ||
+    entry.created_at
   )
-  const regionLabel = [entry.county, entry.coverage]
+
+  const regionLabel = [
+    entry.county,
+    entry.coverage,
+  ]
     .filter(Boolean)
-    .filter((v, i, arr) => arr.indexOf(v) === i)
+    .filter((value, index, array) => array.indexOf(value) === index)
     .join(' · ')
 
   return (
-    <article className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-[#07558B]/40 hover:shadow-sm">
-      <div>
-        <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.16em]">
-          <span className="text-[#07558B]">
-            {entry.resource_type || entry.format || 'Evidence Record'}
+    <article className="flex h-full flex-col border border-slate-200 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg">
+      <div className="h-1 bg-[#07558B]" />
+
+      <div className="flex flex-1 flex-col p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#C81920]">
+            {entry.resource_type || entry.format || 'Evidence record'}
           </span>
-          {dateLabel && <span className="text-slate-400">{dateLabel}</span>}
+
+          {dateLabel && (
+            <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+              {dateLabel}
+            </span>
+          )}
         </div>
 
-        <h3 className="mt-2 font-editorial text-lg font-bold text-[#073858]">
+        <h3 className="mt-5 font-serif text-xl font-bold leading-snug text-[#092C42]">
           {entry.title}
         </h3>
 
         {regionLabel && (
-          <p className="mt-1 font-mono text-[11px] font-semibold text-[#16804A]">
+          <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-[#16804A]">
             {regionLabel}
           </p>
         )}
 
         {(entry.summary || entry.description) && (
-          <p className="mt-1.5 line-clamp-3 text-xs leading-6 text-slate-600">
+          <p className="mt-4 line-clamp-4 text-sm leading-7 text-slate-600">
             {entry.summary || entry.description}
           </p>
         )}
-      </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
-        {href ? (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-bold text-[#07558B] hover:text-[#16804A]"
-          >
-            Open record ↗
-          </a>
-        ) : (
-          <Link
-            to="/publications"
-            className="font-bold text-[#07558B] hover:text-[#16804A]"
-          >
-            View in catalogue →
-          </Link>
-        )}
-        {entry.format && (
-          <span className="font-mono text-[10px] text-slate-400">
-            {entry.format}
-          </span>
-        )}
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-100 pt-5">
+          {href ? (
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-bold uppercase tracking-wider text-[#07558B] transition-colors hover:text-[#C81920]"
+            >
+              Open record ↗
+            </a>
+          ) : (
+            <Link
+              to="/publications"
+              className="text-xs font-bold uppercase tracking-wider text-[#07558B] transition-colors hover:text-[#C81920]"
+            >
+              View catalogue →
+            </Link>
+          )}
+
+          {entry.format && (
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              {entry.format}
+            </span>
+          )}
+        </div>
       </div>
     </article>
   )
@@ -393,232 +544,343 @@ function DatasetCard({ entry }) {
 
 function GridSkeleton({ count = 3 }) {
   return (
-    <div className="grid gap-5 md:grid-cols-3">
-      {Array.from({ length: count }).map((_, i) => (
+    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: count }).map((_, index) => (
         <div
-          key={i}
-          className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-slate-50 p-6"
-        />
+          key={index}
+          className="h-64 animate-pulse border border-slate-200 bg-slate-50 p-6"
+        >
+          <div className="h-3 w-24 bg-slate-200" />
+          <div className="mt-8 h-6 w-4/5 bg-slate-200" />
+          <div className="mt-4 h-3 w-full bg-slate-100" />
+          <div className="mt-2 h-3 w-3/4 bg-slate-100" />
+        </div>
       ))}
     </div>
   )
 }
 
-// ======================================================
-// FLOOD & COORDINATE SPOTLIGHT (DASHBOARD-READY)
-// ======================================================
+function EmptyState({
+  title,
+  description,
+  link,
+  linkLabel,
+}) {
+  return (
+    <div className="border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+      <p className="font-serif text-xl font-bold text-[#092C42]">
+        {title}
+      </p>
+
+      <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-slate-600">
+        {description}
+      </p>
+
+      {link && (
+        <Link
+          to={link}
+          className="mt-6 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#07558B] transition-colors hover:text-[#C81920]"
+        >
+          {linkLabel || 'Explore more'} →
+        </Link>
+      )}
+    </div>
+  )
+}
 
 function FloodSpatialSection({ zones, isLive }) {
-  const [selectedZoneId, setSelectedZoneId] = useState(zones[0]?.id)
+  const [selectedZoneId, setSelectedZoneId] = useState(
+    zones[0]?.id
+  )
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    if (!zones.some((z) => z.id === selectedZoneId) && zones[0]) {
+    if (!zones.some((zone) => zone.id === selectedZoneId) && zones[0]) {
       setSelectedZoneId(zones[0].id)
     }
   }, [zones, selectedZoneId])
 
-  const activeZone = zones.find((z) => z.id === selectedZoneId) || zones[0]
-  const coordText = formatCoords(activeZone?.lat, activeZone?.lng)
-  const activeRegion = [activeZone?.county, activeZone?.state]
+  const activeZone =
+    zones.find((zone) => zone.id === selectedZoneId) || zones[0]
+
+  const coordText = activeZone
+    ? formatCoords(activeZone.lat, activeZone.lng)
+    : 'Coordinates pending'
+
+  const activeRegion = [
+    activeZone?.county,
+    activeZone?.state,
+  ]
     .filter(Boolean)
-    .filter((v, i, arr) => arr.indexOf(v) === i)
+    .filter((value, index, array) => array.indexOf(value) === index)
     .join(' · ')
 
-  const handleCopyCoords = async () => {
-    if (!activeZone) return
+  async function handleCopyCoordinates() {
+    if (
+      !activeZone ||
+      !Number.isFinite(activeZone.lat) ||
+      !Number.isFinite(activeZone.lng)
+    ) {
+      return
+    }
+
     const raw = `${activeZone.lat.toFixed(4)}, ${activeZone.lng.toFixed(4)}`
+
     try {
-      await navigator.clipboard?.writeText(raw)
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard unavailable')
+      }
+
+      await navigator.clipboard.writeText(raw)
       setCopied(true)
+
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
       setCopied(false)
     }
   }
 
+  if (!activeZone) return null
+
   return (
-    <section className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
-            Spatial &amp; Flood Watch
-          </p>
-          <h2 className="mt-1 font-editorial text-3xl font-bold text-[#073858]">
-            Priority flood-affected corridors &amp; coordinates
-          </h2>
-          <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
-            Engineered for the SSHRC dashboard to publish verified county
-            boundaries, flood-exposure layers, and field coordinates.
-          </p>
-        </div>
-
-        <span className="rounded-full border border-slate-200 bg-[#F4F7F9] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#073858]">
-          {isLive ? 'Live dashboard feed' : 'Reference coordinates'}
-        </span>
-      </div>
-
-      <div className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs lg:grid-cols-[1.1fr_0.9fr]">
-        {/* Left: Coordinate Locator Frame */}
-        <div className="relative flex min-h-[340px] flex-col justify-between overflow-hidden bg-[#05243A] p-6 text-white sm:p-8">
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 opacity-20"
-            style={{
-              backgroundImage:
-                'linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px)',
-              backgroundSize: '36px 36px',
-            }}
-          />
-
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#F8D37D]">
-              {activeZone?.severity || 'Watch'}
+    <section
+      id="spatial-monitoring"
+      className="border-t border-slate-200 bg-white"
+    >
+      <div className="mx-auto max-w-[1320px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
+        <SectionHeading
+          eyebrow="Spatial intelligence"
+          title="Flood exposure and geographic monitoring"
+          description="Explore the geographic reference points and monitoring corridors represented in the SSHRC observatory. Published dashboard records are distinguished from illustrative reference locations."
+          action={
+            <span
+              className={`inline-flex items-center gap-2 border px-3 py-2 text-[10px] font-bold uppercase tracking-wider ${
+                isLive
+                  ? 'border-[#16804A]/30 bg-[#16804A]/5 text-[#16804A]'
+                  : 'border-[#E5A323]/40 bg-[#FFFBEB] text-[#825600]'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isLive ? 'bg-[#16804A]' : 'bg-[#E5A323]'
+                }`}
+              />
+              {isLive ? 'Dashboard records' : 'Reference locations'}
             </span>
-            <span className="font-mono text-[11px] text-slate-300">
-              {activeRegion}
-            </span>
-          </div>
+          }
+        />
 
-          {/* Interactive Locator Canvas */}
-          <div className="relative z-10 my-6 flex flex-1 items-center justify-center">
-            <div className="relative h-56 w-full max-w-[440px] rounded-2xl border border-white/15 bg-[#073858]/70 backdrop-blur-xs">
-              <svg
-                viewBox="0 0 100 100"
-                className="h-full w-full"
-                role="img"
-                aria-label={`Coordinate locator for ${activeZone?.name}`}
-              >
-                {/* Stylized South Sudan reference contour */}
-                <path
-                  d="M24 12 L42 18 L52 30 L68 28 L78 40 L86 48 L88 64 L78 76 L76 88 L60 92 L46 82 L30 82 L20 68 L14 54 L18 36 Z"
-                  fill="rgba(117, 227, 190, 0.14)"
-                  stroke="rgba(255, 255, 255, 0.45)"
-                  strokeWidth="1.2"
-                />
-                {zones.map((zone) => {
-                  const isSelected = zone.id === activeZone?.id
-                  return (
-                    <g key={zone.id}>
-                      {isSelected && (
+        <div className="grid overflow-hidden border border-slate-200 lg:grid-cols-[1.1fr_0.9fr]">
+          {/* Visual locator */}
+          <div className="relative flex min-h-[390px] flex-col justify-between overflow-hidden bg-[#092C42] p-6 text-white sm:p-9">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 opacity-15"
+              style={{
+                backgroundImage:
+                  'linear-gradient(to right, rgba(255,255,255,0.25) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.25) 1px, transparent 1px)',
+                backgroundSize: '36px 36px',
+              }}
+            />
+
+            <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#E5A323]">
+                  Geographic locator
+                </p>
+
+                <h3 className="mt-2 font-serif text-2xl font-bold">
+                  South Sudan
+                </h3>
+              </div>
+
+              <span className="border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white/80">
+                {activeZone.severity}
+              </span>
+            </div>
+
+            <div className="relative z-10 my-8 flex flex-1 items-center justify-center">
+              <div className="relative h-64 w-full max-w-[460px] border border-white/15 bg-[#073858]/70">
+                <svg
+                  viewBox="0 0 100 100"
+                  className="h-full w-full"
+                  role="img"
+                  aria-label={`Illustrative locator showing ${activeZone.name} among selected monitoring locations`}
+                >
+                  <path
+                    d="M24 12 L42 18 L52 30 L68 28 L78 40 L86 48 L88 64 L78 76 L76 88 L60 92 L46 82 L30 82 L20 68 L14 54 L18 36 Z"
+                    fill="rgba(117, 227, 190, 0.14)"
+                    stroke="rgba(255, 255, 255, 0.55)"
+                    strokeWidth="1.2"
+                  />
+
+                  {zones.map((zone) => {
+                    const selected = zone.id === activeZone.id
+
+                    return (
+                      <g key={zone.id}>
+                        {selected && (
+                          <circle
+                            cx={zone.gridX}
+                            cy={zone.gridY}
+                            r="9"
+                            fill="rgba(229, 163, 35, 0.25)"
+                          />
+                        )}
+
                         <circle
                           cx={zone.gridX}
                           cy={zone.gridY}
-                          r="9"
-                          fill="rgba(229, 163, 35, 0.25)"
+                          r={selected ? '3.4' : '2.2'}
+                          fill={selected ? '#E5A323' : '#6EE7B7'}
+                          stroke="#092C42"
+                          strokeWidth="1"
                         />
-                      )}
-                      <circle
-                        cx={zone.gridX}
-                        cy={zone.gridY}
-                        r={isSelected ? '3.4' : '2.2'}
-                        fill={isSelected ? '#E5A323' : '#6EE7B7'}
-                        stroke="#05243A"
-                        strokeWidth="1"
-                      />
-                    </g>
+                      </g>
+                    )
+                  })}
+                </svg>
+
+                <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 border border-white/15 bg-[#041D30]/90 px-3 py-3">
+                  <span className="text-[10px] font-semibold text-[#6EE7B7]">
+                    {coordText}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={handleCopyCoordinates}
+                    disabled={
+                      !Number.isFinite(activeZone.lat) ||
+                      !Number.isFinite(activeZone.lng)
+                    }
+                    className="text-[10px] font-bold uppercase tracking-wider text-white transition-colors hover:text-[#E5A323] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {copied ? 'Copied' : 'Copy coordinates'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative z-10 border-t border-white/15 pt-4">
+              <p className="text-xs leading-6 text-white/60">
+                {isLive
+                  ? 'Locations are sourced from published SSHRC dashboard records.'
+                  : 'Illustrative reference locations only. These are not verified live flood observations.'}
+              </p>
+            </div>
+          </div>
+
+          {/* Location selector */}
+          <div className="flex flex-col p-6 sm:p-9">
+            <div>
+              <SectionEyebrow>Monitoring locations</SectionEyebrow>
+
+              <h3 className="mt-2 font-serif text-2xl font-bold text-[#092C42]">
+                Select a corridor
+              </h3>
+
+              <div className="mt-6 space-y-3">
+                {zones.map((zone) => {
+                  const selected = zone.id === activeZone.id
+
+                  const region = [
+                    zone.county,
+                    zone.state,
+                  ]
+                    .filter(Boolean)
+                    .filter(
+                      (value, index, array) =>
+                        array.indexOf(value) === index
+                    )
+                    .join(' · ')
+
+                  return (
+                    <button
+                      key={zone.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedZoneId(zone.id)
+                        setCopied(false)
+                      }}
+                      aria-pressed={selected}
+                      className={`w-full border p-4 text-left transition-all ${
+                        selected
+                          ? 'border-[#07558B] bg-[#F4F8FB] ring-1 ring-[#07558B]/20'
+                          : 'border-slate-200 bg-white hover:border-slate-400'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <span className="font-serif text-lg font-bold text-[#092C42]">
+                          {zone.name}
+                        </span>
+
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-[#C81920]">
+                          {zone.severity}
+                        </span>
+                      </div>
+
+                      <p className="mt-2 text-[11px] leading-5 text-slate-500">
+                        {region || 'Geographic coverage pending'}
+                      </p>
+
+                      <p className="mt-1 text-[10px] font-semibold text-[#07558B]">
+                        {formatCoords(zone.lat, zone.lng)}
+                      </p>
+                    </button>
                   )
                 })}
-              </svg>
-
-              <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/15 bg-[#041D30]/85 px-3.5 py-2 text-[11px]">
-                <span className="font-mono text-[#6EE7B7]">{coordText}</span>
-                <button
-                  type="button"
-                  onClick={handleCopyCoords}
-                  className="rounded-lg bg-white/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white hover:bg-white/20"
-                >
-                  {copied ? 'Copied' : 'Copy coords'}
-                </button>
               </div>
             </div>
-          </div>
 
-          <p className="relative z-10 font-mono text-[10px] text-slate-300">
-            {activeZone?.sourceNote} · Ready for GeoJSON / shapefile binding
-          </p>
-        </div>
+            <div className="mt-6 border-l-[3px] border-[#E5A323] bg-[#F4F7F9] p-5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#07558B]">
+                Location brief
+              </p>
 
-        {/* Right: Zone Selector & Brief */}
-        <div className="flex flex-col justify-between p-6 sm:p-8">
-          <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#07558B]">
-              Select Affected Corridor
-            </p>
+              <p className="mt-3 text-sm leading-7 text-slate-600">
+                {activeZone.summary}
+              </p>
 
-            <div className="mt-3 space-y-2.5">
-              {zones.map((zone) => {
-                const active = zone.id === activeZone?.id
-                const zoneRegion = [zone.county, zone.state]
-                  .filter(Boolean)
-                  .filter((v, i, arr) => arr.indexOf(v) === i)
-                  .join(' · ')
-
-                return (
-                  <button
-                    key={zone.id}
-                    type="button"
-                    onClick={() => setSelectedZoneId(zone.id)}
-                    className={`w-full rounded-xl border p-4 text-left transition-all ${
-                      active
-                        ? 'border-[#07558B] bg-[#F4F8FB] ring-1 ring-[#07558B]/20'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-editorial text-lg font-bold text-[#073858]">
-                        {zone.name}
-                      </span>
-                      <span className="rounded-full bg-[#073858]/[0.07] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#073858]">
-                        {zone.severity}
-                      </span>
-                    </div>
-                    <p className="mt-1 font-mono text-[11px] text-[#07558B]">
-                      {formatCoords(zone.lat, zone.lng)} · {zoneRegion}
-                    </p>
-                  </button>
-                )
-              })}
+              <p className="mt-3 text-[10px] leading-5 text-slate-400">
+                {activeZone.sourceNote}
+              </p>
             </div>
 
-            {activeZone && (
-              <div className="mt-5 rounded-xl border border-slate-200 bg-[#F4F7F9] p-4">
-                <p className="text-xs leading-6 text-slate-600">
-                  {activeZone.summary}
-                </p>
-              </div>
-            )}
-          </div>
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                flood_hotspots
+              </span>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
-              Table: flood_hotspots
-            </span>
-            <Link
-              to="/contact#enquiry-form"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#073858] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#07558B]"
-            >
-              Data &amp; ethics enquiries →
-            </Link>
+              <Link
+                to="/contact#enquiry-form"
+                className="text-xs font-bold uppercase tracking-wider text-[#07558B] transition-colors hover:text-[#C81920]"
+              >
+                Data enquiries →
+              </Link>
+            </div>
           </div>
         </div>
+
+        <p className="mt-4 text-[11px] leading-5 text-slate-400">
+          Geographic locator is a visual reference, not a surveyed boundary
+          map or a substitute for verified GIS data.
+        </p>
       </div>
     </section>
   )
 }
 
-// ======================================================
-// OBSERVATORY PAGE
-// ======================================================
-
 function Observatory() {
   const [heroFailed, setHeroFailed] = useState(false)
+
   const [themes, setThemes] = useState([])
   const [datasets, setDatasets] = useState([])
   const [floodZones, setFloodZones] = useState(REFERENCE_FLOOD_ZONES)
+
   const [isLiveZones, setIsLiveZones] = useState(false)
   const [selectedTab, setSelectedTab] = useState('all')
   const [selectedTheme, setSelectedTheme] = useState(null)
+
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
 
@@ -637,8 +899,8 @@ function Observatory() {
                 .from('research_programmes')
                 .select('*')
                 .order('sort_order', { ascending: true })
-                .then(({ data, error: err }) => {
-                  if (err) throw err
+                .then(({ data, error: queryError }) => {
+                  if (queryError) throw queryError
                   return data || []
                 })
 
@@ -658,7 +920,11 @@ function Observatory() {
                 'created_at',
               ])
 
-        const [themesRes, datasetsRes, zonesRes] = await Promise.allSettled([
+        const [
+          themesResult,
+          datasetsResult,
+          zonesResult,
+        ] = await Promise.allSettled([
           themesPromise,
           datasetsPromise,
           zonesPromise,
@@ -667,305 +933,468 @@ function Observatory() {
         if (!active) return
 
         const loadedThemes =
-          themesRes.status === 'fulfilled' && Array.isArray(themesRes.value)
-            ? themesRes.value
+          themesResult.status === 'fulfilled' &&
+          Array.isArray(themesResult.value)
+            ? themesResult.value
             : []
+
         const loadedDatasets =
-          datasetsRes.status === 'fulfilled' && Array.isArray(datasetsRes.value)
-            ? datasetsRes.value.map(normalizeDataset)
+          datasetsResult.status === 'fulfilled' &&
+          Array.isArray(datasetsResult.value)
+            ? datasetsResult.value.map(normalizeDataset)
             : []
 
         setThemes(loadedThemes)
         setDatasets(loadedDatasets)
-        if (loadedThemes.length > 0) setSelectedTheme(loadedThemes[0])
 
-        if (
-          zonesRes.status === 'fulfilled' &&
-          Array.isArray(zonesRes.value) &&
-          zonesRes.value.length > 0
-        ) {
-          setFloodZones(normalizeZones(zonesRes.value))
-          setIsLiveZones(true)
+        if (loadedThemes.length > 0) {
+          setSelectedTheme(loadedThemes[0])
         }
 
         if (
-          themesRes.status === 'rejected' &&
-          datasetsRes.status === 'rejected'
+          zonesResult.status === 'fulfilled' &&
+          Array.isArray(zonesResult.value) &&
+          zonesResult.value.length > 0
+        ) {
+          setFloodZones(normalizeZones(zonesResult.value))
+          setIsLiveZones(true)
+        } else {
+          setFloodZones(REFERENCE_FLOOD_ZONES)
+          setIsLiveZones(false)
+        }
+
+        if (
+          themesResult.status === 'rejected' &&
+          datasetsResult.status === 'rejected'
         ) {
           setError(true)
         }
-      } catch {
-        if (active) setError(true)
+      } catch (err) {
+        console.error('Observatory loading error:', err)
+
+        if (active) {
+          setError(true)
+        }
       } finally {
-        if (active) setLoading(false)
+        if (active) {
+          setLoading(false)
+        }
       }
     }
 
     loadObservatory()
+
     return () => {
       active = false
     }
   }, [])
 
-  const visibleThemes = useMemo(() => {
-    if (selectedTab === 'all') return themes
-    return themes.filter((t) => {
-      const key = `${t.slug || ''} ${t.id || ''} ${t.title || ''}`.toLowerCase()
-      return key.includes(selectedTab)
-    })
-  }, [themes, selectedTab])
+  const visibleThemes = useMemo(
+    () =>
+      themes.filter((theme) =>
+        matchesTheme(theme, selectedTab)
+      ),
+    [themes, selectedTab]
+  )
 
-  const visibleDatasets = useMemo(() => {
-    if (selectedTab === 'all') return datasets
-    return datasets.filter((d) => {
-      const key = `${d.theme_slug || ''} ${d.theme || ''} ${d.title || ''}`.toLowerCase()
-      return key.includes(selectedTab)
-    })
-  }, [datasets, selectedTab])
+  const visibleDatasets = useMemo(
+    () =>
+      datasets.filter((dataset) =>
+        matchesTheme(dataset, selectedTab)
+      ),
+    [datasets, selectedTab]
+  )
+
+  const publishedDate = useMemo(() => {
+    if (!datasets.length) return null
+
+    const dates = datasets
+      .map((item) => new Date(item.published_at || item.created_at))
+      .filter((date) => !Number.isNaN(date.getTime()))
+
+    if (!dates.length) return null
+
+    dates.sort((a, b) => b.getTime() - a.getTime())
+
+    return formatDate(dates[0])
+  }, [datasets])
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="bg-white text-[#073858]">
+      <main className="min-h-screen bg-white text-[#092C42]">
         <ReadingProgressRule />
 
-        {/* 01. Observatory Hero */}
-        <section className="relative overflow-hidden bg-[#05243A] text-white">
+        {/* Institutional masthead */}
+        <div className="border-b border-slate-200 bg-[#F4F7F9]">
+          <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-4 px-5 py-3 sm:px-8 lg:px-12">
+            <div className="flex items-center gap-3">
+              <span className="h-5 w-1 bg-[#C81920]" />
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.18em]">
+                SSHRC Observatory
+              </span>
+            </div>
+
+            <span className="hidden text-[10px] font-semibold uppercase tracking-wider text-slate-500 sm:inline">
+              Research · Data · Evidence
+            </span>
+          </div>
+        </div>
+
+        {/* 01. Hero */}
+        <section className="relative isolate overflow-hidden bg-[#092C42] text-white">
           {!heroFailed && (
             <img
               src="/images/hero/slide-4-observatory.jpg"
-              alt="SSHRC Humanitarian Research Observatory evidence workspace"
+              alt=""
+              aria-hidden="true"
               onError={() => setHeroFailed(true)}
-              className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
+              className="absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-40"
             />
           )}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#041D30]/95 via-[#073858]/80 to-[#041D30]/70"
-          />
 
-          <div className="relative z-10 mx-auto flex min-h-[410px] max-w-[1280px] flex-col justify-between px-5 py-10 sm:px-8 lg:min-h-[460px] lg:px-10 lg:py-12">
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#041D30]/95 via-[#073858]/85 to-[#041D30]/75" />
+
+          <div className="mx-auto flex min-h-[470px] max-w-[1320px] flex-col justify-between px-5 py-9 sm:px-8 lg:min-h-[520px] lg:px-12 lg:py-12">
             <nav
               aria-label="Breadcrumb"
-              className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] !text-white/75"
+              className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-white/70"
             >
-              <Link to="/" className="transition hover:text-white">
+              <Link to="/" className="transition-colors hover:text-white">
                 Home
               </Link>
-              <span>/</span>
-              <span className="!text-[#F8D37D]">Observatory</span>
+              <span aria-hidden="true">/</span>
+              <span className="text-[#E5A323]">Observatory</span>
             </nav>
 
-            <div className="max-w-3xl py-4">
-              <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] !text-[#6EE7B7]">
-                Digital Evidence Platform · 2027–2031
-              </p>
-              <h1 className="mt-3 font-editorial text-4xl font-bold leading-[1.08] tracking-tight !text-white sm:text-5xl lg:text-[54px]">
-                Humanitarian Research{' '}
-                <span className="!text-[#F8D37D]">Observatory</span>
+            <div className="max-w-4xl py-12">
+              <SectionEyebrow light>
+                Evidence and knowledge infrastructure
+              </SectionEyebrow>
+
+              <h1 className="mt-5 max-w-4xl font-serif text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl md:text-6xl lg:text-[68px]">
+                Humanitarian Research
+                <span className="block text-[#E5A323]">
+                  Observatory
+                </span>
               </h1>
-              <BrushUnderline color="#E5A323" className="mt-2.5 h-2.5 w-40" />
-              <p className="mt-4 max-w-2xl text-base leading-7 !text-slate-100 sm:text-lg">
-                Linking thematic research agendas, verified datasets, policy
-                briefs, and spatial risk coordinates as SSHRC’s evidence
-                infrastructure rolls out.
+
+              <p className="mt-6 max-w-2xl text-base leading-8 text-white/80 sm:text-lg">
+                Connecting research programmes, datasets and spatial
+                evidence to strengthen understanding of humanitarian
+                challenges and inform evidence-based action in South Sudan.
               </p>
 
-              <div className="mt-6 flex flex-wrap items-center gap-3">
+              <div className="mt-8 flex flex-wrap gap-3">
                 <a
                   href="#explorer"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#16804A] px-5 py-3 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#136E3F]"
+                  className="inline-flex items-center gap-3 bg-[#C81920] px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#A9151B]"
                 >
-                  Open explorer <span aria-hidden="true">↓</span>
+                  Explore evidence
+                  <span aria-hidden="true">↓</span>
                 </a>
+
                 <Link
                   to="/research"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-[#041D30]/70 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#041D30]"
+                  className="inline-flex items-center gap-3 border border-white/40 bg-white/5 px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/15"
                 >
                   Research mandate
+                  <span aria-hidden="true">→</span>
                 </Link>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-3.5 font-mono text-[11px] !text-white/80">
-              <span>
-                Dashboard feeds: research_programmes · observatory_datasets ·
-                flood_hotspots
-              </span>
-              <StatusPill>Progressive rollout</StatusPill>
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/20 pt-5">
+              <div className="flex flex-wrap gap-6 sm:gap-10">
+                <StatItem
+                  value={loading ? '—' : themes.length}
+                  label="Research themes"
+                />
+
+                <StatItem
+                  value={loading ? '—' : datasets.length}
+                  label="Evidence records"
+                />
+
+                <StatItem
+                  value={loading ? '—' : floodZones.length}
+                  label="Spatial locations"
+                />
+              </div>
+
+              <StatusLabel>
+                {loading
+                  ? 'Connecting to dashboard'
+                  : 'Dashboard overview'}
+              </StatusLabel>
             </div>
           </div>
         </section>
 
-        {/* 02. Dynamic Thematic Explorer */}
-        <section
-          id="explorer"
-          className="mx-auto max-w-[1280px] scroll-mt-24 px-5 py-16 sm:px-8 lg:px-10"
-        >
-          <Reveal>
-            <div className="mb-8 flex flex-col gap-4 border-b border-slate-200 pb-5">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
-                    Thematic Framework
-                  </p>
-                  <h2 className="mt-1 font-editorial text-3xl font-bold text-[#073858] sm:text-4xl">
-                    Evidence architecture by theme
-                  </h2>
-                </div>
-                <StatusPill>
-                  {loading
-                    ? 'Syncing…'
-                    : `${visibleThemes.length} themes · ${visibleDatasets.length} records`}
-                </StatusPill>
-              </div>
+        {/* 02. Observatory introduction */}
+        <section className="border-b border-slate-200 bg-white">
+          <div className="mx-auto grid max-w-[1320px] gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1fr_1fr] lg:px-12 lg:py-16">
+            <div>
+              <SectionEyebrow>Our evidence platform</SectionEyebrow>
 
-              <div
-                role="tablist"
-                aria-label="Filter Observatory by theme"
-                className="flex flex-wrap gap-2"
-              >
-                {THEME_TABS.map((tab) => {
-                  const active = selectedTab === tab.id
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setSelectedTab(tab.id)}
-                      className={`rounded-full px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors ${
-                        active
-                          ? 'bg-[#073858] text-white'
-                          : 'border border-slate-200 bg-[#F4F7F9] text-slate-600 hover:border-[#07558B]/40'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  )
-                })}
-              </div>
+              <h2 className="mt-3 max-w-xl font-serif text-3xl font-bold leading-tight text-[#092C42] sm:text-4xl">
+                Turning information into meaningful evidence.
+              </h2>
             </div>
-          </Reveal>
 
-          {loading ? (
-            <GridSkeleton count={6} />
-          ) : error && visibleThemes.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-[#F4F7F9] px-6 py-8 text-center">
-              <p className="font-editorial text-lg italic text-[#073858]">
-                Observatory metadata is currently syncing with the database.
+            <div className="flex flex-col justify-end">
+              <p className="text-sm leading-8 text-slate-600 sm:text-base">
+                The SSHRC Humanitarian Research Observatory brings
+                together thematic research priorities, knowledge
+                resources and geographic information in one institutional
+                evidence environment.
               </p>
-              <Link
-                to="/research"
-                className="mt-3 inline-flex text-sm font-bold text-[#07558B] hover:text-[#16804A]"
-              >
-                View research agenda →
-              </Link>
-            </div>
-          ) : visibleThemes.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-[#F7FAFC] px-6 py-12 text-center">
-              <h3 className="font-editorial text-2xl font-bold text-[#073858]">
-                No themes published yet.
-              </h3>
-              <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600">
-                Publish rows to{' '}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">
-                  research_programmes
-                </code>{' '}
-                from the dashboard to activate thematic filtering.
+
+              <p className="mt-4 text-sm leading-8 text-slate-600 sm:text-base">
+                As the platform develops, published records and
+                verified datasets will support research, analysis and
+                informed engagement with humanitarian issues.
               </p>
             </div>
-          ) : (
-            <>
-              <StaggerContainer className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {visibleThemes.map((theme, idx) => (
-                  <StaggerItem key={theme.id || theme.slug || theme.title}>
-                    <ThemeExplorerCard
-                      theme={theme}
-                      index={idx}
-                      selected={selectedTheme?.id === theme.id}
-                      onSelect={setSelectedTheme}
-                    />
-                  </StaggerItem>
-                ))}
-              </StaggerContainer>
-
-              {selectedTheme && (
-                <div className="mt-7 flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-[#F4F7F9] px-6 py-5 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#07558B]">
-                      Active Theme Brief
-                    </p>
-                    <h3 className="mt-0.5 font-editorial text-xl font-bold text-[#073858]">
-                      {selectedTheme.title}
-                    </h3>
-                    {(selectedTheme.summary || selectedTheme.description) && (
-                      <p className="mt-1 max-w-2xl text-xs leading-6 text-slate-600">
-                        {selectedTheme.summary || selectedTheme.description}
-                      </p>
-                    )}
-                  </div>
-                  <Link
-                    to="/publications"
-                    className="shrink-0 rounded-xl bg-[#073858] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#07558B]"
-                  >
-                    Browse publications →
-                  </Link>
-                </div>
-              )}
-            </>
-          )}
+          </div>
         </section>
 
-        {/* 03. Dynamic Datasets & Evidence Library */}
-        <section className="border-y border-slate-200 bg-[#F4F7F9]">
-          <div className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#07558B]">
-                  Datasets &amp; Records
-                </p>
-                <h2 className="mt-1 font-editorial text-3xl font-bold text-[#073858]">
-                  Published evidence library
-                </h2>
-              </div>
-              <Link
-                to="/publications"
-                className="text-sm font-bold text-[#07558B] hover:text-[#16804A]"
-              >
-                Full repository →
-              </Link>
+        {/* 03. Research theme explorer */}
+        <section
+          id="explorer"
+          className="scroll-mt-20 bg-[#F4F7F9]"
+        >
+          <div className="mx-auto max-w-[1320px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
+            <SectionHeading
+              eyebrow="Research framework"
+              title="Explore the thematic agenda"
+              description="Browse the research themes that organise the observatory's knowledge and evidence architecture."
+              action={
+                <StatusLabel>
+                  {loading
+                    ? 'Loading themes'
+                    : `${visibleThemes.length} themes`}
+                </StatusLabel>
+              }
+            />
+
+            <div
+              role="tablist"
+              aria-label="Filter observatory by research theme"
+              className="mb-8 flex flex-wrap gap-2"
+            >
+              {THEME_TABS.map((tab) => {
+                const selected = selectedTab === tab.id
+
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setSelectedTab(tab.id)}
+                    className={`border px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.1em] transition-colors ${
+                      selected
+                        ? 'border-[#092C42] bg-[#092C42] text-white'
+                        : 'border-slate-300 bg-white text-slate-600 hover:border-[#07558B] hover:text-[#07558B]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                )
+              })}
             </div>
 
             {loading ? (
-              <GridSkeleton count={3} />
-            ) : visibleDatasets.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
-                <p className="font-editorial text-lg font-bold text-[#073858]">
-                  No published observatory records match this filter.
-                </p>
-                <p className="mt-1 text-xs text-slate-600">
-                  Publish records in{' '}
-                  <code className="rounded bg-slate-100 px-1.5 py-0.5">
-                    observatory_datasets
-                  </code>{' '}
-                  from the dashboard.
-                </p>
-              </div>
+              <GridSkeleton count={6} />
+            ) : error && themes.length === 0 ? (
+              <EmptyState
+                title="Research themes are temporarily unavailable."
+                description="The observatory could not retrieve its research framework. Please try again later or explore the main research section."
+                link="/research"
+                linkLabel="View research agenda"
+              />
+            ) : visibleThemes.length === 0 ? (
+              <EmptyState
+                title={
+                  themes.length
+                    ? 'No themes match this selection.'
+                    : 'No research themes published yet.'
+                }
+                description={
+                  themes.length
+                    ? 'Try another thematic filter to explore the available research programmes.'
+                    : 'Research programmes published through the SSHRC dashboard will appear here.'
+                }
+                link="/research"
+                linkLabel="Explore research"
+              />
             ) : (
-              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {visibleDatasets.map((entry) => (
-                  <DatasetCard
-                    key={entry.id || entry.slug || entry.title}
-                    entry={entry}
-                  />
-                ))}
-              </div>
+              <>
+                <motion.div
+                  layout
+                  className="grid gap-5 md:grid-cols-2 lg:grid-cols-3"
+                >
+                  {visibleThemes.map((theme, index) => (
+                    <motion.div
+                      layout
+                      key={theme.id || theme.slug || theme.title}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.3,
+                        delay: Math.min(index * 0.04, 0.2),
+                      }}
+                    >
+                      <ThemeExplorerCard
+                        theme={theme}
+                        index={index}
+                        selected={
+                          selectedTheme?.id === theme.id &&
+                          selectedTheme?.title === theme.title
+                        }
+                        onSelect={setSelectedTheme}
+                      />
+                    </motion.div>
+                  ))}
+                </motion.div>
+
+                {selectedTheme && (
+                  <div className="mt-8 grid gap-6 border-l-4 border-[#C81920] bg-white p-6 sm:grid-cols-[1fr_auto] sm:items-center sm:p-8">
+                    <div>
+                      <SectionEyebrow>
+                        Selected research theme
+                      </SectionEyebrow>
+
+                      <h3 className="mt-2 font-serif text-2xl font-bold text-[#092C42]">
+                        {selectedTheme.title}
+                      </h3>
+
+                      {(selectedTheme.summary ||
+                        selectedTheme.description) && (
+                        <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">
+                          {selectedTheme.summary ||
+                            selectedTheme.description}
+                        </p>
+                      )}
+                    </div>
+
+                    <Link
+                      to="/publications"
+                      className="inline-flex items-center justify-center gap-2 bg-[#092C42] px-5 py-3 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#07558B]"
+                    >
+                      Explore publications →
+                    </Link>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </section>
 
-        {/* 04. Spatial & Flood Watch */}
-        <FloodSpatialSection zones={floodZones} isLive={isLiveZones} />
+        {/* 04. Evidence library */}
+        <section
+          id="evidence-library"
+          className="border-t border-slate-200 bg-white"
+        >
+          <div className="mx-auto max-w-[1320px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
+            <SectionHeading
+              eyebrow="Knowledge repository"
+              title="Published datasets and evidence"
+              description="Access the available research records, datasets and evidence resources published through the observatory."
+              action={
+                <Link
+                  to="/publications"
+                  className="text-xs font-bold uppercase tracking-wider text-[#07558B] transition-colors hover:text-[#C81920]"
+                >
+                  Full publications catalogue →
+                </Link>
+              }
+            />
+
+            {publishedDate && (
+              <p className="mb-6 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                Latest available record: {publishedDate}
+              </p>
+            )}
+
+            {loading ? (
+              <GridSkeleton count={3} />
+            ) : visibleDatasets.length === 0 ? (
+              <EmptyState
+                title="No published records available."
+                description={
+                  datasets.length
+                    ? 'No evidence records match the selected research theme. Choose another filter to view available records.'
+                    : 'Published datasets and evidence records will appear here when they are added through the SSHRC dashboard.'
+                }
+                link="/publications"
+                linkLabel="Visit publications"
+              />
+            ) : (
+              <motion.div
+                layout
+                className="grid gap-5 md:grid-cols-2 lg:grid-cols-3"
+              >
+                {visibleDatasets.map((entry, index) => (
+                  <motion.div
+                    layout
+                    key={entry.id || entry.slug || entry.title}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.3,
+                      delay: Math.min(index * 0.04, 0.2),
+                    }}
+                  >
+                    <DatasetCard entry={entry} />
+                  </motion.div>
+                ))}
+              </motion.div>
+            )}
+          </div>
+        </section>
+
+        {/* 05. Spatial monitoring */}
+        <FloodSpatialSection
+          zones={floodZones}
+          isLive={isLiveZones}
+        />
+
+        {/* 06. Institutional call to action */}
+        <section className="bg-[#092C42] text-white">
+          <div className="mx-auto grid max-w-[1320px] gap-8 px-5 py-14 sm:px-8 md:grid-cols-[1fr_auto] md:items-center lg:px-12 lg:py-16">
+            <div className="max-w-2xl">
+              <SectionEyebrow light>
+                Research collaboration
+              </SectionEyebrow>
+
+              <h2 className="mt-3 font-serif text-3xl font-bold leading-tight sm:text-4xl">
+                Contribute to a stronger evidence base.
+              </h2>
+
+              <p className="mt-4 text-sm leading-7 text-white/70">
+                Engage with SSHRC on research, data, knowledge resources
+                and opportunities for institutional collaboration.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <Link
+                to="/contact"
+                className="bg-[#C81920] px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#A9151B]"
+              >
+                Contact SSHRC →
+              </Link>
+
+              <Link
+                to="/research"
+                className="border border-white/30 px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10"
+              >
+                Our research
+              </Link>
+            </div>
+          </div>
+        </section>
       </main>
     </MotionConfig>
   )
