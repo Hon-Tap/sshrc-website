@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MotionConfig, motion, useScroll, useSpring } from 'motion/react'
@@ -7,12 +6,23 @@ import SEO from '../components/seo/SEO'
 import Reveal from '../components/animations/Reveal'
 
 // ======================================================
-// INSTITUTIONAL CONTACT DETAILS
+// SSHRC CONTACT CONFIGURATION
 // ======================================================
 
 const CONTACT_EMAIL = 'info@sshrc-ss.org'
 const WHATSAPP_NUMBER = '237673512603'
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`
+
+const ENQUIRY_TYPES = [
+  'General enquiry',
+  'Research collaboration',
+  'Publications and data',
+  'Institutional partnerships',
+  'Capacity building and fellowships',
+  'Humanitarian research',
+  'Media and communications',
+  'Other',
+]
 
 const SOCIAL_LINKS = [
   {
@@ -37,17 +47,6 @@ const SOCIAL_LINKS = [
       </svg>
     ),
   },
-]
-
-const ENQUIRY_TYPES = [
-  'General enquiry',
-  'Research collaboration',
-  'Publications and data',
-  'Institutional partnerships',
-  'Capacity building and fellowships',
-  'Humanitarian research',
-  'Media and communications',
-  'Other',
 ]
 
 const ENGAGEMENT_AREAS = [
@@ -83,7 +82,6 @@ const ENGAGEMENT_AREAS = [
 
 function ReadingProgressRule() {
   const { scrollYProgress } = useScroll()
-
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 220,
     damping: 30,
@@ -108,7 +106,6 @@ function ContactHero() {
 
   return (
     <section className="relative isolate overflow-hidden bg-[#092C42] text-white">
-
       {!imageFailed && (
         <img
           src="/images/hero/slide-2-peace.jpg"
@@ -123,24 +120,16 @@ function ContactHero() {
 
       <div className="mx-auto max-w-[1320px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
         <Reveal>
-
           <nav
             aria-label="Breadcrumb"
             className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.15em] text-white/70"
           >
-            <Link to="/" className="transition hover:text-white">
-              Home
-            </Link>
-
+            <Link to="/" className="transition hover:text-white">Home</Link>
             <span aria-hidden="true">/</span>
-
-            <span className="text-[#F4D58A]">
-              Contact
-            </span>
+            <span className="text-[#F4D58A]">Contact</span>
           </nav>
 
           <div className="mt-12 max-w-3xl">
-
             <div className="border-l-2 border-[#E5A323] pl-4">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#F4D58A]">
                 Connect with SSHRC
@@ -149,49 +138,39 @@ function ContactHero() {
 
             <h1 className="mt-6 font-serif text-4xl font-semibold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-6xl">
               Let&apos;s build knowledge.
-              <span className="block text-[#E8C36B]">
-                Let&apos;s create impact.
-              </span>
+              <span className="block text-[#E8C36B]">Let&apos;s create impact.</span>
             </h1>
 
             <p className="mt-6 max-w-2xl text-base leading-8 text-white/85 sm:text-lg">
-              Whether you are a researcher, institution, humanitarian
-              organisation or development partner, we welcome
-              meaningful conversations that advance research,
-              collaboration and sustainable development in
+              Whether you are a researcher, institution, humanitarian organisation
+              or development partner, we welcome meaningful conversations that
+              advance research, collaboration and sustainable development in
               South Sudan.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
-
               <a
                 href="#enquiry-form"
                 className="inline-flex min-h-12 items-center gap-3 bg-[#16804A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#11683C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323]"
               >
-                Send an enquiry
-                <span aria-hidden="true">↓</span>
+                Send an enquiry <span aria-hidden="true">↓</span>
               </a>
-
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
                 className="inline-flex min-h-12 items-center border border-white/50 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323]"
               >
                 Email SSHRC
               </a>
-
               <a
                 href={WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-12 items-center gap-2 border border-white/50 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A323]"
               >
-                WhatsApp
-                <span aria-hidden="true">↗</span>
+                WhatsApp <span aria-hidden="true">↗</span>
               </a>
-
             </div>
           </div>
-
         </Reveal>
       </div>
 
@@ -237,23 +216,16 @@ function ContactInformation() {
   return (
     <section className="border-b border-slate-200 bg-[#F3F6F7]">
       <div className="mx-auto grid max-w-[1320px] gap-5 px-5 py-12 sm:px-8 md:grid-cols-2 lg:grid-cols-3 lg:px-12">
-
         {cards.map((card, index) => (
           <Reveal key={card.eyebrow} delay={index * 0.08}>
             <article className="flex h-full flex-col border border-slate-200 bg-white p-6">
-
               <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#23845B]">
                 {card.eyebrow}
               </span>
-
               <h2 className="mt-4 break-words font-serif text-xl font-semibold text-[#123B52]">
                 {card.title}
               </h2>
-
-              <p className="mt-3 text-sm leading-7 text-slate-600">
-                {card.description}
-              </p>
-
+              <p className="mt-3 text-sm leading-7 text-slate-600">{card.description}</p>
               <div className="mt-auto pt-5">
                 {card.href ? (
                   <a
@@ -270,50 +242,40 @@ function ContactInformation() {
                   </span>
                 )}
               </div>
-
             </article>
           </Reveal>
         ))}
-
       </div>
     </section>
   )
 }
 
 // ======================================================
-// SOCIAL MEDIA CONNECTION
+// SOCIAL MEDIA
 // ======================================================
 
 function SocialMediaSection() {
   return (
     <section className="border-b border-slate-200 bg-white">
       <div className="mx-auto max-w-[1320px] px-5 py-14 sm:px-8 lg:px-12 lg:py-16">
-
         <Reveal>
           <div className="mx-auto max-w-3xl text-center">
-
             <p className="text-xs font-bold uppercase tracking-[0.19em] text-[#23845B]">
               Our digital community
             </p>
-
             <h2 className="mt-3 font-serif text-3xl font-semibold text-[#123B52] sm:text-4xl">
               Connect with SSHRC online.
             </h2>
-
             <p className="mt-5 text-base leading-8 text-slate-600">
-              Follow our official social media channels for
-              institutional updates, research activities,
-              publications, opportunities and announcements.
+              Follow our official social media channels for institutional updates,
+              research activities, publications, opportunities and announcements.
             </p>
-
           </div>
         </Reveal>
 
         <div className="mx-auto mt-9 grid max-w-3xl gap-5 sm:grid-cols-2">
-
           {SOCIAL_LINKS.map((social) => (
             <Reveal key={social.name}>
-
               <a
                 href={social.url}
                 target="_blank"
@@ -321,35 +283,26 @@ function SocialMediaSection() {
                 aria-label={`Visit the official SSHRC ${social.name} page (opens in a new tab)`}
                 className="group flex h-full items-center gap-5 border border-slate-200 bg-[#F8FAFB] p-6 transition duration-300 hover:-translate-y-1 hover:border-[#07558B]/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#07558B]"
               >
-
                 <span
                   className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-white shadow-sm transition group-hover:scale-105"
                   style={{ backgroundColor: social.color }}
                 >
-                  <span className="h-7 w-7">
-                    {social.icon}
-                  </span>
+                  <span className="h-7 w-7">{social.icon}</span>
                 </span>
-
                 <span className="min-w-0">
                   <span className="block font-serif text-xl font-semibold text-[#123B52]">
                     {social.name}
                   </span>
-
                   <span className="mt-2 block text-sm leading-6 text-slate-600">
                     {social.description}
                   </span>
-
                   <span className="mt-3 inline-block text-xs font-bold text-[#07558B] transition group-hover:text-[#16804A]">
                     Visit official page ↗
                   </span>
                 </span>
-
               </a>
-
             </Reveal>
           ))}
-
         </div>
       </div>
     </section>
@@ -357,61 +310,48 @@ function SocialMediaSection() {
 }
 
 // ======================================================
-// WHO WE ENGAGE WITH
+// ENGAGEMENT AREAS
 // ======================================================
 
 function EngagementSection() {
   return (
     <section className="bg-white">
       <div className="mx-auto max-w-[1320px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
-
         <Reveal>
           <div className="max-w-3xl">
-
             <p className="text-xs font-bold uppercase tracking-[0.19em] text-[#23845B]">
               Areas of engagement
             </p>
-
             <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight text-[#123B52] sm:text-4xl">
               Who we work with
             </h2>
-
             <p className="mt-5 text-base leading-8 text-slate-600">
-              Research and evidence become more meaningful when
-              different perspectives and experiences contribute
-              to the process. SSHRC welcomes engagement across
-              the research, humanitarian and development sectors.
+              Research and evidence become more meaningful when different
+              perspectives and experiences contribute to the process. SSHRC
+              welcomes engagement across the research, humanitarian and
+              development sectors.
             </p>
-
           </div>
         </Reveal>
 
         <div className="mt-10 grid gap-5 sm:grid-cols-2">
-
           {ENGAGEMENT_AREAS.map((item) => (
             <Reveal key={item.number}>
-
               <article className="flex h-full gap-5 border border-slate-200 p-6 transition hover:border-[#07558B]/40 hover:shadow-sm sm:p-7">
-
                 <span className="font-mono text-sm font-bold text-[#C18A20]">
                   {item.number}
                 </span>
-
                 <div>
                   <h3 className="font-serif text-xl font-semibold text-[#123B52]">
                     {item.title}
                   </h3>
-
                   <p className="mt-3 text-sm leading-7 text-slate-600">
                     {item.description}
                   </p>
                 </div>
-
               </article>
-
             </Reveal>
           ))}
-
         </div>
       </div>
     </section>
@@ -419,7 +359,7 @@ function EngagementSection() {
 }
 
 // ======================================================
-// ENQUIRY FORM
+// ENQUIRY FORM — REAL SERVER-SIDE EMAIL DELIVERY
 // ======================================================
 
 function EnquirySection() {
@@ -429,57 +369,79 @@ function EnquirySection() {
     organisation: '',
     enquiryType: ENQUIRY_TYPES[0],
     message: '',
+    website: '', // Honeypot field. Real visitors should leave this empty.
   })
-
+  const [status, setStatus] = useState('idle')
   const [feedback, setFeedback] = useState('')
 
   function updateField(event) {
     const { name, value } = event.target
-
-    setForm((previous) => ({
-      ...previous,
-      [name]: value,
-    }))
-
-    if (feedback) setFeedback('')
+    setForm((previous) => ({ ...previous, [name]: value }))
+    if (status !== 'sending') {
+      setStatus('idle')
+      setFeedback('')
+    }
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    if (status === 'sending') return
 
-    const fullName = form.fullName.trim()
-    const senderEmail = form.email.trim()
-    const message = form.message.trim()
+    const payload = {
+      fullName: form.fullName.trim(),
+      email: form.email.trim(),
+      organisation: form.organisation.trim(),
+      enquiryType: form.enquiryType,
+      message: form.message.trim(),
+      website: form.website,
+    }
 
-    if (!fullName || !senderEmail || message.length < 10) {
-      setFeedback('Please complete all required fields and provide a meaningful message.')
+    if (
+      !payload.fullName ||
+      !payload.email ||
+      !payload.message ||
+      payload.message.length < 10
+    ) {
+      setStatus('error')
+      setFeedback('Please complete the required fields and provide a message of at least 10 characters.')
       return
     }
 
-    const subject = encodeURIComponent(
-      `SSHRC Enquiry: ${form.enquiryType}`
-    )
+    setStatus('sending')
+    setFeedback('Sending your enquiry securely to SSHRC...')
 
-    const body = encodeURIComponent(
-      [
-        `Name: ${fullName}`,
-        `Email: ${senderEmail}`,
-        `Organisation: ${form.organisation.trim() || 'Not provided'}`,
-        `Enquiry type: ${form.enquiryType}`,
-        '',
-        'Message:',
-        message,
-        '',
-        'Sent through the SSHRC website contact page.',
-      ].join('\n')
-    )
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
 
-    window.location.href =
-      `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`
+      const result = await response.json().catch(() => ({}))
 
-    setFeedback(
-      'Your email application should open with the enquiry prepared. Please review and send the message.'
-    )
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || 'Your message could not be sent. Please try again.')
+      }
+
+      setStatus('success')
+      setFeedback(
+        `Thank you, ${payload.fullName}. Your enquiry has been sent to SSHRC. A member of our team can respond to ${payload.email}.`
+      )
+      setForm({
+        fullName: '',
+        email: '',
+        organisation: '',
+        enquiryType: ENQUIRY_TYPES[0],
+        message: '',
+        website: '',
+      })
+    } catch (error) {
+      setStatus('error')
+      setFeedback(
+        error.message ||
+          'We could not send your enquiry. Please email info@sshrc-ss.org directly.'
+      )
+    }
   }
 
   const fieldClass =
@@ -491,124 +453,91 @@ function EnquirySection() {
       className="scroll-mt-24 border-y border-slate-200 bg-[#F3F6F7]"
     >
       <div className="mx-auto max-w-[1320px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
-
         <div className="grid items-start gap-12 lg:grid-cols-[0.85fr_1.15fr]">
-
-          {/* LEFT INFORMATION */}
-
           <Reveal>
             <div>
-
               <p className="text-xs font-bold uppercase tracking-[0.19em] text-[#23845B]">
                 Institutional correspondence
               </p>
-
               <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight text-[#123B52] sm:text-4xl">
                 Start a conversation with SSHRC.
               </h2>
-
               <p className="mt-5 text-base leading-8 text-slate-600">
-                Have a research proposal, collaboration idea or
-                question about our work? We would be pleased to
-                hear from you.
+                Have a research proposal, collaboration idea or question about
+                our work? We would be pleased to hear from you.
               </p>
 
               <div className="mt-8 border-l-2 border-[#16804A] bg-white p-5">
-
                 <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#23845B]">
                   Direct correspondence
                 </p>
-
                 <a
                   href={`mailto:${CONTACT_EMAIL}`}
                   className="mt-3 block break-all text-base font-semibold text-[#07558B] hover:text-[#16804A]"
                 >
                   {CONTACT_EMAIL}
                 </a>
-
                 <a
                   href={WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[#16804A] hover:text-[#07558B]"
                 >
-                  Contact us on WhatsApp
-                  <span aria-hidden="true">↗</span>
+                  Contact us on WhatsApp <span aria-hidden="true">↗</span>
                 </a>
-
               </div>
 
               <div className="mt-9">
-
                 <h3 className="font-serif text-xl font-semibold text-[#123B52]">
                   Before submitting an enquiry
                 </h3>
-
                 <ul className="mt-5 space-y-4 text-sm leading-7 text-slate-600">
-
                   <li className="flex gap-3">
                     <span className="font-bold text-[#16804A]">01</span>
                     Clearly describe the purpose of your enquiry.
                   </li>
-
                   <li className="flex gap-3">
                     <span className="font-bold text-[#16804A]">02</span>
                     Include your institution or organisation where relevant.
                   </li>
-
                   <li className="flex gap-3">
                     <span className="font-bold text-[#16804A]">03</span>
                     Avoid sharing sensitive personal information or confidential field records.
                   </li>
-
                 </ul>
-
               </div>
-
             </div>
           </Reveal>
 
-          {/* ENQUIRY FORM */}
-
           <Reveal delay={0.08}>
-
             <form
               onSubmit={handleSubmit}
               className="border border-slate-200 bg-white p-6 shadow-sm sm:p-9"
             >
-
               <div className="mb-8 border-b border-slate-200 pb-6">
-
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#23845B]">
                   Enquiry form
                 </p>
-
                 <h3 className="mt-2 font-serif text-2xl font-semibold text-[#123B52]">
                   How can we help?
                 </h3>
-
                 <p className="mt-2 text-sm leading-6 text-slate-500">
-                  Complete the fields below to prepare your enquiry.
+                  Your message will be delivered directly to the SSHRC institutional inbox.
                 </p>
-
               </div>
 
               <div className="grid gap-5 sm:grid-cols-2">
-
                 <div>
-                  <label
-                    htmlFor="fullName"
-                    className="text-xs font-bold text-[#123B52]"
-                  >
+                  <label htmlFor="fullName" className="text-xs font-bold text-[#123B52]">
                     Full name *
                   </label>
-
                   <input
                     id="fullName"
                     name="fullName"
                     type="text"
                     autoComplete="name"
                     required
+                    minLength={2}
                     maxLength={100}
                     value={form.fullName}
                     onChange={updateField}
@@ -618,13 +547,9 @@ function EnquirySection() {
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="email"
-                    className="text-xs font-bold text-[#123B52]"
-                  >
+                  <label htmlFor="email" className="text-xs font-bold text-[#123B52]">
                     Email address *
                   </label>
-
                   <input
                     id="email"
                     name="email"
@@ -640,13 +565,9 @@ function EnquirySection() {
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="organisation"
-                    className="text-xs font-bold text-[#123B52]"
-                  >
+                  <label htmlFor="organisation" className="text-xs font-bold text-[#123B52]">
                     Organisation
                   </label>
-
                   <input
                     id="organisation"
                     name="organisation"
@@ -661,13 +582,9 @@ function EnquirySection() {
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="enquiryType"
-                    className="text-xs font-bold text-[#123B52]"
-                  >
+                  <label htmlFor="enquiryType" className="text-xs font-bold text-[#123B52]">
                     Enquiry category *
                   </label>
-
                   <select
                     id="enquiryType"
                     name="enquiryType"
@@ -677,24 +594,16 @@ function EnquirySection() {
                     className={fieldClass}
                   >
                     {ENQUIRY_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
+                      <option key={type} value={type}>{type}</option>
                     ))}
                   </select>
                 </div>
-
               </div>
 
               <div className="mt-5">
-
-                <label
-                  htmlFor="message"
-                  className="text-xs font-bold text-[#123B52]"
-                >
+                <label htmlFor="message" className="text-xs font-bold text-[#123B52]">
                   Your message *
                 </label>
-
                 <textarea
                   id="message"
                   name="message"
@@ -707,47 +616,61 @@ function EnquirySection() {
                   placeholder="Tell us about your enquiry, research interest or proposed collaboration..."
                   className={`${fieldClass} resize-y`}
                 />
-
                 <p className="mt-2 text-right text-[11px] text-slate-400">
                   {form.message.length}/5000 characters
                 </p>
+              </div>
 
+              {/* Hidden honeypot: leave empty; bots often fill every field. */}
+              <div
+                aria-hidden="true"
+                className="absolute -left-[10000px] h-px w-px overflow-hidden"
+              >
+                <label htmlFor="website">Do not fill this field</label>
+                <input
+                  id="website"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={form.website}
+                  onChange={updateField}
+                />
               </div>
 
               {feedback && (
                 <div
-                  role="status"
+                  role={status === 'error' ? 'alert' : 'status'}
                   aria-live="polite"
-                  className="mt-5 border border-[#16804A]/30 bg-[#16804A]/5 p-4 text-sm leading-6 text-[#123B52]"
+                  className={`mt-5 border p-4 text-sm leading-6 ${
+                    status === 'success'
+                      ? 'border-[#16804A]/30 bg-[#16804A]/5 text-[#12613A]'
+                      : status === 'error'
+                        ? 'border-red-200 bg-red-50 text-red-800'
+                        : 'border-slate-200 bg-slate-50 text-[#123B52]'
+                  }`}
                 >
                   {feedback}
                 </div>
               )}
 
               <div className="mt-7 border-t border-slate-200 pt-6">
-
                 <p className="text-xs leading-6 text-slate-500">
-                  Submitting this form opens your configured email
-                  application with the enquiry addressed to
-                  {` ${CONTACT_EMAIL}`}. Review and send it from there.
+                  By submitting, you agree that SSHRC may use the information
+                  provided to respond to your enquiry.
                 </p>
-
                 <button
                   type="submit"
-                  className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-3 bg-[#123B52] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#07558B] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16804A]"
+                  disabled={status === 'sending'}
+                  className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-3 bg-[#123B52] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#07558B] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16804A] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Prepare email enquiry
-                  <span aria-hidden="true">→</span>
+                  {status === 'sending' ? 'Sending enquiry...' : status === 'success' ? 'Send another enquiry' : 'Send enquiry'}
+                  <span aria-hidden="true">{status === 'sending' ? '…' : '→'}</span>
                 </button>
-
               </div>
-
             </form>
-
           </Reveal>
-
         </div>
-
       </div>
     </section>
   )
@@ -760,57 +683,40 @@ function EnquirySection() {
 function CollaborationSection() {
   return (
     <section className="bg-[#092C42] text-white">
-
       <div className="mx-auto max-w-[1320px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
-
         <Reveal>
-
           <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-
             <div className="max-w-3xl">
-
               <p className="text-xs font-bold uppercase tracking-[0.19em] text-[#F4D58A]">
                 Research · Evidence · Action
               </p>
-
               <h2 className="mt-4 font-serif text-3xl font-semibold leading-tight text-white sm:text-4xl">
                 Better knowledge begins with meaningful collaboration.
               </h2>
-
               <p className="mt-5 text-base leading-8 text-white/85">
-                Together, we can strengthen locally grounded
-                research, improve access to evidence and
-                contribute to more informed decisions for
-                South Sudan.
+                Together, we can strengthen locally grounded research, improve
+                access to evidence and contribute to more informed decisions
+                for South Sudan.
               </p>
-
             </div>
 
             <div className="flex shrink-0 flex-wrap gap-3">
-
               <Link
                 to="/research"
                 className="inline-flex min-h-12 items-center justify-center border border-white/50 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
               >
                 Explore our research
               </Link>
-
               <Link
                 to="/about"
                 className="inline-flex min-h-12 items-center justify-center gap-3 bg-[#16804A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#11683C]"
               >
-                About SSHRC
-                <span aria-hidden="true">→</span>
+                About SSHRC <span aria-hidden="true">→</span>
               </Link>
-
             </div>
-
           </div>
-
         </Reveal>
-
       </div>
-
     </section>
   )
 }
@@ -822,9 +728,7 @@ function CollaborationSection() {
 function Contact() {
   return (
     <MotionConfig reducedMotion="user">
-
       <main className="bg-white text-[#123B52]">
-
         <SEO
           title="Contact SSHRC | South Sudan Humanitarian Research Centre"
           description="Contact the South Sudan Humanitarian Research Centre (SSHRC) in Juba for research collaboration, institutional partnerships, humanitarian research, publications, data and capacity development enquiries."
@@ -833,21 +737,13 @@ function Contact() {
         />
 
         <ReadingProgressRule />
-
         <ContactHero />
-
         <ContactInformation />
-
         <SocialMediaSection />
-
         <EngagementSection />
-
         <EnquirySection />
-
         <CollaborationSection />
-
       </main>
-
     </MotionConfig>
   )
 }
