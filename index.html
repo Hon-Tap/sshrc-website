@@ -2,36 +2,41 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- Essential document configuration -->
+    <!-- Document configuration -->
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#073858" />
 
     <!-- Primary SEO -->
-    <title>
-      SSHRC | Humanitarian Research and Evidence in South Sudan
-    </title>
+    <title>South Sudan Humanitarian Research Centre | SSHRC</title>
 
     <meta
       name="description"
-      content="The South Sudan Humanitarian Research Centre (SSHRC) advances humanitarian research, climate resilience, peacebuilding and evidence-based development through community-centred research and knowledge."
+      content="The South Sudan Humanitarian Research Centre (SSHRC) advances locally grounded research and accessible evidence for humanitarian action, peacebuilding, governance, climate resilience and sustainable development in South Sudan."
     />
 
-    <meta name="author" content="South Sudan Humanitarian Research Centre" />
+    <meta
+      name="author"
+      content="South Sudan Humanitarian Research Centre"
+    />
 
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large"
+    />
 
     <meta
       name="googlebot"
       content="index, follow, max-image-preview:large"
     />
 
-    <meta name="theme-color" content="#073858" />
+    <!-- Canonical URL -->
+    <link
+      rel="canonical"
+      href="https://www.sshrc-ss.org/"
+    />
 
-    <!-- Canonical URL: homepage default.
-         Individual page canonicals will be managed dynamically. -->
-    <link rel="canonical" href="https://www.sshrc-ss.org/" />
-
-    <!-- Open Graph / Social Media Sharing -->
+    <!-- Open Graph / Social Sharing -->
     <meta property="og:type" content="website" />
 
     <meta
@@ -41,33 +46,119 @@
 
     <meta
       property="og:title"
-      content="SSHRC | Humanitarian Research and Evidence in South Sudan"
+      content="South Sudan Humanitarian Research Centre | SSHRC"
     />
 
     <meta
       property="og:description"
-      content="Advancing humanitarian research, climate resilience, peacebuilding and evidence-based development in South Sudan."
+      content="Research that listens. Evidence that matters. SSHRC advances locally grounded research and accessible evidence for humanitarian action and sustainable development in South Sudan."
     />
 
-    <meta property="og:url" content="https://www.sshrc-ss.org/" />
+    <meta
+      property="og:url"
+      content="https://www.sshrc-ss.org/"
+    />
 
     <meta property="og:locale" content="en_US" />
 
-    <!-- Twitter / X Sharing -->
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      property="og:image"
+      content="https://www.sshrc-ss.org/logo/sshrc-logo.png"
+    />
+
+    <meta
+      property="og:image:alt"
+      content="Official logo of the South Sudan Humanitarian Research Centre"
+    />
+
+    <!-- Twitter / X -->
+    <meta
+      name="twitter:card"
+      content="summary"
+    />
 
     <meta
       name="twitter:title"
-      content="SSHRC | Humanitarian Research and Evidence in South Sudan"
+      content="South Sudan Humanitarian Research Centre | SSHRC"
     />
 
     <meta
       name="twitter:description"
-      content="Research, evidence and knowledge for humanitarian action and sustainable development in South Sudan."
+      content="Research that listens. Evidence that matters. Advancing humanitarian research and accessible evidence in South Sudan."
     />
 
-    <!-- Favicons & App Icons -->
-    <link rel="icon" type="image/x-icon" href="/favicon/favicon.ico" />
+    <meta
+      name="twitter:image"
+      content="https://www.sshrc-ss.org/logo/sshrc-logo.png"
+    />
+
+    <!-- Organisation Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ResearchOrganization",
+        "@id": "https://www.sshrc-ss.org/#organization",
+
+        "name": "South Sudan Humanitarian Research Centre",
+        "alternateName": [
+          "SSHRC",
+          "South Sudan Humanitarian Research Center"
+        ],
+
+        "url": "https://www.sshrc-ss.org/",
+
+        "logo": {
+          "@type": "ImageObject",
+          "@id": "https://www.sshrc-ss.org/#logo",
+          "url": "https://www.sshrc-ss.org/logo/sshrc-logo.png",
+          "contentUrl": "https://www.sshrc-ss.org/logo/sshrc-logo.png"
+        },
+
+        "description": "The South Sudan Humanitarian Research Centre (SSHRC) is an independent, South Sudanese-led research and policy institution dedicated to generating and translating locally grounded evidence into better humanitarian action, peacebuilding, governance, resilience and sustainable development.",
+
+        "email": "info@sshrc-ss.org",
+
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "telephone": "+237673512603",
+          "contactType": "Executive Office",
+          "availableLanguage": [
+            "English"
+          ]
+        },
+
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Juba",
+          "addressCountry": "SS"
+        },
+
+        "areaServed": {
+          "@type": "Country",
+          "name": "South Sudan"
+        },
+
+        "knowsAbout": [
+          "Humanitarian Research",
+          "Humanitarian Action",
+          "Peace and Conflict",
+          "Governance and Human Rights",
+          "Climate and Environmental Resilience",
+          "Livelihoods and Development",
+          "Digital Society",
+          "Responsible Artificial Intelligence",
+          "Research Capacity Development",
+          "Evidence-Based Policy"
+        ]
+      }
+    </script>
+
+    <!-- Favicons and App Icons -->
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="/favicon/favicon.ico"
+    />
 
     <link
       rel="icon"
@@ -89,12 +180,18 @@
       href="/favicon/apple-touch-icon.png"
     />
 
-    <link rel="manifest" href="/favicon/site.webmanifest" />
+    <link
+      rel="manifest"
+      href="/favicon/site.webmanifest"
+    />
   </head>
 
   <body>
     <div id="root"></div>
 
-    <script type="module" src="/src/main.jsx"></script>
+    <script
+      type="module"
+      src="/src/main.jsx"
+    ></script>
   </body>
 </html>
