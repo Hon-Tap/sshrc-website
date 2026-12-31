@@ -2,13 +2,25 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- Document configuration -->
+    <!-- ==========================================
+         DOCUMENT CONFIGURATION
+    =========================================== -->
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#073858" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
 
-    <!-- Primary SEO -->
-    <title>South Sudan Humanitarian Research Centre | SSHRC</title>
+    <meta name="theme-color" content="#073858" />
+    <meta name="application-name" content="SSHRC" />
+    <meta name="color-scheme" content="light" />
+
+    <!-- ==========================================
+         PRIMARY SEO
+    =========================================== -->
+    <title>
+      South Sudan Humanitarian Research Centre | SSHRC
+    </title>
 
     <meta
       name="description"
@@ -30,13 +42,15 @@
       content="index, follow, max-image-preview:large"
     />
 
-    <!-- Canonical URL -->
+    <!-- Primary website address -->
     <link
       rel="canonical"
       href="https://www.sshrc-ss.org/"
     />
 
-    <!-- Open Graph / Social Sharing -->
+    <!-- ==========================================
+         OPEN GRAPH / FACEBOOK / LINKEDIN
+    =========================================== -->
     <meta property="og:type" content="website" />
 
     <meta
@@ -51,7 +65,7 @@
 
     <meta
       property="og:description"
-      content="Research that listens. Evidence that matters. SSHRC advances locally grounded research and accessible evidence for humanitarian action and sustainable development in South Sudan."
+      content="Research that listens. Evidence that matters. SSHRC advances locally grounded research and accessible evidence for humanitarian action, peacebuilding and sustainable development in South Sudan."
     />
 
     <meta
@@ -59,7 +73,10 @@
       content="https://www.sshrc-ss.org/"
     />
 
-    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:locale"
+      content="en_US"
+    />
 
     <meta
       property="og:image"
@@ -68,10 +85,17 @@
 
     <meta
       property="og:image:alt"
-      content="Official logo of the South Sudan Humanitarian Research Centre"
+      content="Official logo of the South Sudan Humanitarian Research Centre (SSHRC)"
     />
 
-    <!-- Twitter / X -->
+    <meta
+      property="og:image:type"
+      content="image/png"
+    />
+
+    <!-- ==========================================
+         TWITTER / X
+    =========================================== -->
     <meta
       name="twitter:card"
       content="summary"
@@ -92,7 +116,15 @@
       content="https://www.sshrc-ss.org/logo/sshrc-logo.png"
     />
 
-    <!-- Organisation Structured Data -->
+    <meta
+      name="twitter:image:alt"
+      content="Official SSHRC institutional logo"
+    />
+
+    <!-- ==========================================
+         ORGANISATION STRUCTURED DATA
+         Schema.org ResearchOrganization
+    =========================================== -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -100,12 +132,18 @@
         "@id": "https://www.sshrc-ss.org/#organization",
 
         "name": "South Sudan Humanitarian Research Centre",
+
         "alternateName": [
           "SSHRC",
           "South Sudan Humanitarian Research Center"
         ],
 
         "url": "https://www.sshrc-ss.org/",
+
+        "sameAs": [
+          "https://www.facebook.com/profile.php?id=61598178695279",
+          "https://www.linkedin.com/company/147194013/"
+        ],
 
         "logo": {
           "@type": "ImageObject",
@@ -153,7 +191,9 @@
       }
     </script>
 
-    <!-- Favicons and App Icons -->
+    <!-- ==========================================
+         FAVICONS AND APPLICATION ICONS
+    =========================================== -->
     <link
       rel="icon"
       type="image/x-icon"
@@ -187,8 +227,12 @@
   </head>
 
   <body>
+    <!-- ==========================================
+         APPLICATION ROOT
+    =========================================== -->
     <div id="root"></div>
 
+    <!-- React Application Entry Point -->
     <script
       type="module"
       src="/src/main.jsx"
